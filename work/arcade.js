@@ -1,0 +1,186 @@
+import {art} from './art'
+import {icon} from './icons'
+import {motion,help as m} from './motion'
+import {logic,help as l} from './logic'
+import {sports,help as s} from './sports'
+import {studio,help as st} from './studio'
+import {titles,category,drawCover} from './covers'
+import {startGame as oldGame} from './games'
+const legacy={16:'cards',33:'rhythm',37:'catch',38:'berry',39:'bubble'}
+const helps={...m,...l,...s,...st}
+const filters=['Tümü','Aksiyon','Bulmaca','Spor','Atölye','Bonus']
+let filter=0,scroll=0,last=0
+// Finishing one mini-game never gates another. Save each track separately.
+const progress=new Map()
+function tier(id){
+ if(!progress.has(id)){
+  let value=1
+  try{value=Number(localStorage.getItem('kucuk-mimi.tier.'+id))||1}catch{}
+  progress.set(id,Math.max(1,Math.min(5,Math.floor(value))))
+ }
+ return progress.get(id)
+}
+function advance(id,level){
+ const value=Math.min(5,Math.max(tier(id),level+1))
+ progress.set(id,value)
+ try{localStorage.setItem('kucuk-mimi.tier.'+id,value)}catch{}
+ return value
+}
+const home='<button class="arcbtn toHome" aria-label="Odaya dön">'+icon('home')+'</button>'
+const back='<button class="arcbtn toList" aria-label="Oyunlara dön">'+icon('games')+'</button>'
+export function lobby(host,api){
+host.innerHTML='<section id="lobby" role="dialog" aria-label="Oyunlar"><div class="mtop"><h2>'+icon('games')+'Oyunlar <small></small></h2>'+home+'</div><div class="filters">'+filters.map((name,i)=>'<button data-filter="'+i+'">'+name+'</button>').join('')+'</div><div class="ac-grid"></div></section>'
+const root=host.firstChild,grid=root.querySelector('.ac-grid'),count=root.querySelector('small')
+const visible=new Set()
+const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)visible.add(e.target);else visible.delete(e.target)}),{root:grid})
+function show(){
+observer.disconnect();visible.clear()
+const ids=titles.map((_,i)=>i).filter(i=>i&&(!filter||category(i)===filter))
+root.querySelectorAll('[data-filter]').forEach((b,i)=>b.setAttribute('aria-pressed',filter===i))
+count.textContent=ids.length
+grid.innerHTML=ids.map(i=>'<button class="ac-card" data-id="'+i+'" data-pick="'+(legacy[i]||i)+'"><canvas width="420" height="238"></canvas><i></i>'+(tier(i)>1?'<small>Sv. '+tier(i)+'</small>':'')+'<span>'+titles[i]+'</span></button>').join('')
+grid.scrollTop=scroll
+grid.querySelectorAll('canvas').forEach(el=>{el.n=+el.parentElement.dataset.id;observer.observe(el)})
+}
+show()
+root.onclick=e=>{
+const b=e.target.closest('button');if(!b)return
+api.sound('tap')
+if(b.classList.contains('toHome'))api.close()
+else if(b.dataset.filter!=null){filter=+b.dataset.filter;scroll=0;last=0;show()}
+else if(b.dataset.id){scroll=grid.scrollTop;last=b.dataset.id;api.game(b.dataset.pick)}
+}
+const focus=root.querySelector('[data-id="'+last+'"]')||root.querySelector('.toHome')
+focus.focus({preventScroll:true})
+root.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();api.close()}if(e.key==='Tab'){
+ const a=root.querySelector('button'),z=grid.lastChild
+ if(e.shiftKey&&e.target===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&e.target===z){e.preventDefault();a.focus()}
+}}
+let tick,prev=-100
+function animate(t){
+if(t-prev>=75){for(const el of visible)drawCover(el,el.n,t*.001+el.n*.28);prev=t}
+tick=requestAnimationFrame(animate)
+}
+animate(0)
+return ()=>{cancelAnimationFrame(tick);observer.disconnect();visible.clear()}
+}
+export function factory(id){return id<=10?motion:id>=32?studio:([11,12,13,23,24,28,29,30,31].includes(id)?sports:logic)}
+export function startGame(key,host,api){
+if(Object.values(legacy).includes(key)){
+ const id=Number(Object.keys(legacy).find(i=>legacy[i]===key))
+ const stop=oldGame(key,host,{...api,level:tier(id),advance:n=>advance(id,n)})
+ host.insertAdjacentHTML('beforeend',home);const el=host.lastChild;el.classList.add('oldhome');el.onclick=api.home
+ return stop
+}
+const id=Number(key),name=titles[id],creative=id>=32,puzzle=category(id)===2&&id!==23&&id!==24
+let level=tier(id),duration=0
+host.innerHTML='<section id="arcade" style="--bg:'+['','#c3eaff','#e1d4ff','#b7ecd9','#ffc2db'][category(id)]+'"></section>'
+const root=host.firstChild,title='<div class="mtop">'+back+'<h2>'+name+'</h2>'+home+'</div>',store='kucuk-mimi.score.'+id
+let frame,control,ended=true,best=null,instance,shot
+function loadBest(){
+ best=null
+ try{best=localStorage.getItem(store+'.'+level)}catch{}
+}
+loadBest()
+function challenge(){
+ if(!creative)return ''
+ if(id===36)return level+' farklı pozda fotoğraf çek'
+ return [1,3,5,7,10][level-1]+' '+({32:'süs',34:'nota',35:'çiçek'})[id]+' • '+level+' farklı '+(id===34?'tuş':'çeşit')
+}
+function stop(){
+ended=true;cancelAnimationFrame(frame);control?.abort();instance?.dispose?.();instance=null
+}
+function controls(){
+root.querySelector('.toHome').onclick=api.home
+root.querySelector('.toList').onclick=api.exit
+}
+function screen(done=false,message='',score=0,passed=false){
+stop()
+const next=done&&passed?advance(id,level):level
+const high=done&&!creative&&(best==null||score>+best)
+if(high){best=score;try{localStorage.setItem(store+'.'+level,score)}catch{}}
+root.className=''
+root.innerHTML=title+'<div class="arcbox">'+(shot?'<img alt="Eserin">':'<canvas width="600" height="340"></canvas>')+'<strong class="lv">Seviye '+level+' / 5</strong>'+
+(done?'<h3></h3>':'')+'<p></p>'+(best!=null&&!creative?'<small>Rekorun • '+best+'</small>':'')+
+(shot?'<button class="arcsecondary export">Resmi indir</button>':'')+
+'<div class="mgroup"><button class="arcprimary">'+(next>level?'Seviye '+next+' →':done?'Tekrar oyna':'Başla')+'</button>'+(done?'<button class="arcsecondary return">Oyunlara dön</button>':'')+'</div></div>'
+controls()
+if(done){
+ root.querySelector('h3').textContent=message||(high&&score?'Yeni rekor!':'Tur bitti!')
+ root.querySelector('.return').onclick=api.exit
+ api.sound(passed?'win':'miss')
+}
+root.querySelector('p').textContent=done?(creative?(!passed?'Seviye hedefi • '+challenge():shot?'Hatıranı saklayabilirsin.':'Çaldığın nota sayısı • '+score):score+' puan'):helps[id]+(creative&&level>1?' Seviye hedefi • '+challenge():'')
+if(shot){
+root.querySelector('img').src=shot
+root.querySelector('.export').onclick=()=>{const a=document.createElement('a');a.href=shot;a.download='Mimi-'+id+'.png';a.click()}
+}else{
+const cv=root.querySelector('canvas')
+let prev=-100
+function preview(t){if(t-prev>=65){drawCover(cv,id,t*.001);prev=t}frame=requestAnimationFrame(preview)}
+preview(0)
+}
+const start=root.querySelector('.arcprimary')
+start.onclick=()=>{level=next;loadBest();play()};start.focus({preventScroll:true})
+}
+function play(){
+stop();ended=false;shot=null;control=new AbortController()
+duration=creative?0:puzzle?60+5*(level-1):45
+let done='',particles=[],hold=null
+api.sound('tap')
+root.className='playing';root.innerHTML=title+'<div class="arcbar"><div>'+icon(creative?'heart':'star')+'<b>0</b></div>'+(creative?'<button class="finish">Bitir ✓</button>':'<span></span>')+'</div><div class="arena"><canvas width="720" height="960"></canvas></div><div class="hint"></div>'
+controls()
+root.querySelector('.arcbar').firstElementChild.insertAdjacentHTML('afterend','<strong class="lv">Sv. '+level+' / 5</strong>')
+const canvas=root.querySelector('canvas'),c=canvas.getContext('2d'),label=root.querySelector('b'),clock=root.querySelector('.arcbar span'),hint=root.querySelector('.hint')
+c.scale(2,2);c.lineJoin=c.lineCap='round'
+const g={...art(c),c,level,t:0,score:0,tone:api.tone,pose:api.act,photo:api.photo,name:api.name,
+ add(n,x=180,y=180){
+ g.score=Math.max(0,g.score+n);label.textContent=g.score
+ if(n)particles.push({x,y,age:0,vx:0,vy:-52,n})
+ },end(msg){done=msg||'Tur bitti!'},hint(str){hint.textContent=str},
+ burst(x,y,color='#ffa833'){for(let j=0;j<9;j++)particles.push({x,y,age:0,vx:Math.sin(7*j)*75,vy:Math.cos(7*j)*75-45,color})}
+}
+instance=factory(id)(id,g)
+if(creative&&level>1)hint.insertAdjacentHTML('afterend','<div class="brief"></div>')
+if(creative)root.querySelector('.finish').onclick=()=>{if(instance.finish)instance.finish();else g.end('Harika oldu!')}
+const signal=control.signal
+function handle(e){
+ if(ended||done||!instance)return
+ const type=e.type.slice(7)
+ if(type==='down'){if(hold!=null)return;hold=e.pointerId;canvas.setPointerCapture(hold)}
+ if(hold!==e.pointerId&&!(type==='move'&&e.pointerType==='mouse'&&hold==null))return
+ const box=canvas.getBoundingClientRect(),x=Math.max(0,Math.min(360,(e.clientX-box.left)*360/box.width)),y=Math.max(0,Math.min(480,(e.clientY-box.top)*480/box.height))
+ if(type==='up'||type==='cancel')hold=null
+ instance[type==='cancel'?'up':type]?.(x,y)
+ e.preventDefault()
+}
+for(let k of ['down','move','up','cancel'])canvas.addEventListener('pointer'+k,handle,{signal})
+for(let k of ['keydown','keyup'])window.addEventListener(k,e=>{if(!e.repeat)instance?.key?.(e.code,k==='keydown');if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()},{signal})
+let prev=performance.now()
+function loop(now){
+if(ended)return
+let dt=document.hidden?0:Math.max(0,Math.min((now-prev)/1000,.18));prev=now
+for(let left=dt;left>0&&!done;left-=.02){const step=Math.min(.02,left);g.t+=step;instance.update?.(step)}
+if(clock){clock.textContent=Math.max(0,Math.ceil(duration-g.t))+' sn';if(g.t>=duration)done=done||'Süre doldu!'}
+c.save();c.clearRect(0,0,360,480);instance.draw();c.restore()
+if(creative&&level>1){
+ const el=root.querySelector('.brief'),goal=instance.goal()
+ const str=goal?'✓ Hedef tamamlandı':challenge()
+ if(el.textContent!==str)el.textContent=str
+}
+for(let p of particles){
+ p.age+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt
+ c.save();c.globalAlpha=Math.min(1,Math.max(0,1.5-p.age*2.5))
+ if(p.n){g.round(p.x-17,p.y-13,34,26,12,'#fffcf5');g.text((p.n>0?'+':'')+p.n,p.x,p.y,16,p.n>0?'#318263':'#d04171')}
+ else{p.vy+=180*dt;g.circle(p.x,p.y,3.2,p.color)}
+ c.restore()
+}
+particles=particles.filter(p=>p.age<.6)
+if(done){shot=instance.image?.();screen(true,done,g.score,puzzle?done!=='Süre doldu!':creative?instance.goal?.()!==false:true);return}
+frame=requestAnimationFrame(loop)
+}
+loop(prev)
+}
+screen()
+return stop
+}

@@ -1,0 +1,97 @@
+#arcade,#lobby{font:900 16px Nunito,sans-serif;color:#633c60;position:fixed;inset:0;pointer-events:auto;overflow:hidden;display:flex;flex-direction:column;align-items:center;background:radial-gradient(circle at 1px 1px,#fff8 2px,transparent 3px) 0 0/30px 30px,linear-gradient(165deg,#ffdbdf,#fff1df 55%,#eccfee);padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));isolation:isolate}
+#lobby{animation:lobbyin .25s ease-out}
+@keyframes lobbyin{from{opacity:.3;transform:translateY(3%)}}
+.mtop{display:flex;justify-content:space-between;align-items:center;gap:10px;width:min(100%,1024px)}
+.mtop h2{font-size:clamp(22px,4.5vh,34px);margin:0;display:flex;align-items:center;gap:10px;letter-spacing:-.8px}
+.mtop h2 svg{height:44px;width:44px}
+.mtop h2 small{background:#fffaf5;color:#b24272;padding:3px 10px;border-radius:20px;font-size:15px;letter-spacing:0}
+.arcbtn{width:46px;height:46px;flex-shrink:0;padding:8px;background:#fffaf5;color:#8b527b;border-radius:50%;border:2px solid white;box-shadow:0 3px #dfadaf,0 5px 9px #7933412b}
+.filters{display:flex;gap:9px;max-width:1024px;width:100%;overflow:auto;padding:16px 1px 14px;scrollbar-width:none;flex-shrink:0}
+.filters button{flex:none;background:#fffaf5;border-radius:23px;padding:9px 21px;box-shadow:0 3px #e7bcb7;border:2px solid #fff}
+.filters button[aria-pressed=true],.arcprimary{background:linear-gradient(#ff88ab,#ea487a);color:white;box-shadow:0 4px #c23969,0 8px 14px #e697ab55,inset 0 2px #ffc8d8;text-shadow:0 1px #ac365e}
+.ac-grid{overflow-y:auto;width:min(100%,1040px);display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;align-content:start;padding:6px 8px 18px;overscroll-behavior:contain;scrollbar-color:#ce84a4 transparent;scrollbar-width:thin}
+.ac-card{background:#fffaf5;box-shadow:0 4px #edb9b6,0 8px 17px #99527627;overflow:hidden;border-radius:23px;border:4px solid white;display:flex;align-items:center;flex-direction:column;position:relative}
+.ac-card canvas{width:100%;display:block;border-radius:19px;aspect-ratio:1.76}
+.ac-card span{padding:10px 3px;font-size:clamp(14px,1.55vw,18px);line-height:1.14;margin:auto}
+.ac-card i{position:absolute;top:8px;right:8px;background:#fffdf4f0;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;box-shadow:0 2px #8860a342}
+.ac-card i:after{content:"";border:6px solid transparent;border-right:0;border-left:9px solid #cb4a73;margin-left:2px}
+.ac-card:hover{box-shadow:0 5px #e880a1,0 10px 16px #99527635}
+#arcade{justify-content:center;background:radial-gradient(circle at 20% 12%,#fff6f0 0,transparent 35%),radial-gradient(circle,#fff5 2px,transparent 3px) 0 0/36px 36px,linear-gradient(154deg,var(--bg),#ffe7dd)}
+#arcade .mtop{width:min(100%,580px);gap:8px;flex:none}
+#arcade h2{margin:auto;text-align:center;font-size:clamp(17px,3.3vh,23px)}
+.arena{width:min(calc(100vw - 28px),calc((100dvh - 175px)*.75),550px);aspect-ratio:3/4;flex:none;position:relative;overflow:hidden;border-radius:27px;border:4px solid white;background:#fff;box-shadow:0 5px #edb0c560,0 14px 42px #723b892e}
+.arena canvas{width:100%;height:100%;display:block;touch-action:none}
+#arcade .arcbar{display:flex;gap:12px;justify-content:space-between;font-size:17px;width:min(100%,470px);align-items:center;padding:10px 0}
+.arcbar>*{background:#fffaf6;border-radius:18px;display:flex;align-items:center;padding:4px 12px;gap:6px;font-variant-numeric:tabular-nums}
+.arcbar svg{width:26px;height:26px}
+#arcade .hint{margin:14px auto 0;text-align:center;line-height:1.16;max-width:490px;font-size:clamp(13px,2vh,17px);min-height:2.4em}
+.arcbox{margin:16px auto 4px;display:flex;flex-direction:column;align-items:center;text-align:center;background:#fffbf5;border:4px solid white;box-shadow:0 6px #e4afae,0 12px 28px #88415129;border-radius:30px;width:min(100%,380px);padding:12px 18px 18px;gap:12px;animation:lobbyin .22s ease-out;overflow:auto}
+.arcbox canvas,.arcbox img{width:100%;border-radius:19px;flex:none;max-height:30vh;object-fit:contain}
+.arcbox h3{font-size:24px;line-height:1.15;margin:3px}
+.arcbox p{margin:0;line-height:1.4;font-weight:800}
+.arcbox small{font-size:15px;padding:5px 12px;border-radius:22px;background:#ffe7f0;color:#9b3865}
+.arcprimary,.arcsecondary{padding:12px 10px;border-radius:20px;width:100%;font-size:18px}
+.arcsecondary{background:#ebdef9;color:#73488f}
+#arcade .mgroup{display:flex;gap:8px;width:100%}
+#arcade .mgroup button{font-size:15px;flex:1}
+#game>.oldhome{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));z-index:4}
+#game>.miniPet{padding-bottom:max(62px,env(safe-area-inset-bottom))}
+@media(max-width:860px){.ac-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
+@media(max-width:610px){
+.ac-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 10px;padding:4px 1px 14px}
+.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:12px 0 14px}
+.filters button{font-size:13px;padding:6px 10px;margin-bottom:3px}
+.ac-card{border-radius:18px;border-width:3px}.ac-card canvas{border-radius:15px}
+.ac-card span{padding:9px 2px}
+.ac-card i{width:20px;height:20px;right:5px;top:6px}
+}
+@media(max-height:570px) and (orientation:landscape){
+#arcade.playing{display:grid;grid-template-areas:"hd board" "bar board" "hint board";grid-template-columns:min(36vw,290px) auto;grid-template-rows:auto auto auto;gap:12px;align-content:center}
+#arcade.playing .mtop{grid-area:hd}
+#arcade.playing .arcbar{grid-area:bar;justify-content:center}
+#arcade.playing .arena{grid-area:board;width:calc((100dvh - 28px)*.75)}
+#arcade.playing .hint{grid-area:hint}
+.arcbtn{width:40px;height:40px;padding:6px}
+.arcbox{margin-top:8px;gap:8px;width:min(86vw,510px);padding:10px 18px}
+.arcbox canvas{display:none}.arcbox h3{font-size:20px}.arcbox img{max-height:20vh}.arcprimary,.arcsecondary{padding:8px}
+.filters{padding:8px 0 10px}.filters button{font-size:13px;padding:6px 12px}
+#game>.miniPet{padding:8px 64px}
+}
+@media(min-height:571px){.arena{width:min(calc(100vw - 28px),calc((100dvh - 166px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*.75),550px)}}
+.ac-card small,.lv{background:#fff5da;color:#a54a64;font-size:14px;line-height:1.1;padding:7px 10px;border-radius:18px;white-space:nowrap}
+.ac-card small{position:absolute;top:7px;left:6px;font-size:12px;background:#fff9efed}
+#arcade .brief{font-size:14px;padding:4px 10px;background:#fff8eb;color:#ad396a;border-radius:15px;text-align:center}
+#arcade:has(.brief) .hint{min-height:1.45em;margin-top:10px}
+@media(max-height:570px) and (orientation:landscape){
+#arcade.playing:has(.brief){grid-template-areas:"hd board" "bar board" "hint board" "brief board";grid-template-rows:auto auto auto auto}
+#arcade .brief{grid-area:brief}
+}
+#arcade .arcbar .lv,.mp-row .lv{font-size:14px;background:#fff3dc;padding:7px 12px}
+#game .mp-box{max-height:calc(100dvh - 82px);gap:clamp(7px,1.5vh,15px);width:min(100%,382px);padding:15px 18px 18px}
+#game .mp-intro{max-height:24vh;object-fit:contain}
+#game .mp-row{gap:5px}
+#game .mp-pill{padding:6px 9px;font-size:clamp(14px,2.6vh,19px)}
+#game .mp-pattern span{width:clamp(25px,9vw,46px)}
+#game .mp-deck{grid-template-columns:repeat(var(--cols),minmax(0,1fr));width:min(98cqw,calc(96cqh * var(--ratio)),480px);aspect-ratio:var(--ratio);gap:clamp(6px,2cqmin,14px)}
+#game .pack1{--cols:2;--ratio:.6667}
+#game .pack2{--cols:8;--ratio:1.33}
+#game .pack2 button{grid-column:span 2}
+#game .pack2 button:nth-child(1),#game .pack2 button:nth-child(8){grid-column:2/span 2}
+#game .pack3{--cols:3;--ratio:.75}
+#game .pack4{--cols:4;--ratio:1}
+#game .pack5{--cols:4;--ratio:.8}
+@container (min-aspect-ratio:1.12){
+#game .pack1{--cols:3;--ratio:1.5}
+#game .pack2{--cols:5;--ratio:2.5}
+#game .pack2 button:nth-child(n){grid-column:auto}
+#game .pack3{--cols:4;--ratio:1.333}
+#game .pack5{--cols:5;--ratio:1.25}
+}
+@media(max-height:570px) and (orientation:landscape){
+#game .mp-box{max-height:calc(100dvh - 24px);gap:6px;padding:9px 14px}
+#game .arcbar .lv{font-size:12px;padding:4px}
+#arcade .arcbar{gap:4px}
+#arcade.playing .arcbar>*{font-size:13px;padding:5px}
+#arcade .arcbar svg{width:20px;height:20px}
+#arcade .arcbar .lv{font-size:12px;padding:5px}
+}
