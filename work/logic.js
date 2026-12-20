@@ -142,14 +142,12 @@ export function logic(id,g){
         text('Gülümseme  '+count+' / '+goal,180,68,14,'#b74a71')
         for(const i of b.all){
           const [x,y]=b.xy(i),sz=b.d*.87,dy=wave(i*3)*2
-          panel(x-sz/2,y-sz/2,sz,sz,i===sad&&wait?'#c6ffde':pastels[(i+count)%4],17)
+          panel(x-sz/2,y-sz/2,sz,sz,i===sad&&wait?'#c6ffde':pastels[count%4],17)
           const face=tier>1&&i%3===1?'wow':tier>2&&i%3===0?'wink':'happy'
           pet(x,y+dy,sz*.85,i!==sad?face:wait?'wink':'sad',wave(i*7,2)*(.04+.022*tier))
           if(i===sad){
             if(wait)item('heart',x+sz*.28,y-sz*.33,sz*.46)
-            else at(x+sz*.15,y+dy+wave(2)*1.6,0,sz*.085,()=>{
-              c.fillStyle='#43abef';c.beginPath();c.moveTo(0,-1.5);c.bezierCurveTo(3,2,-3,2,0,-1.5);c.fill()
-            })
+
           }
         }
         signal()
@@ -222,7 +220,7 @@ export function logic(id,g){
       hint('Mimi’nin mantarını takip et')
     }
     function shuffleTwo(){
-      const a=turn%2?rand(n):order.indexOf(target)
+      const a=turn===0?order.indexOf(target):rand(n)
       swap=[a,(a+1+rand(n-1))%n];turn++;phase='move';p=0
       tone(310+turn*40,.13,'sine',550+turn*35)
     }
@@ -272,7 +270,7 @@ export function logic(id,g){
         sprites.sort((a,b)=>a.y-b.y).forEach(({x,y,k,dy})=>{
           round(x-38*s,y+35*s,76*s,19*s,10,'#24533d43')
           if(dy<0)pet(x,y,93*s,'wink',wave()* .09)
-          mushroom(x,y,tier>=3?k%2:k,s,dy)
+          mushroom(x,y,wins%4,s,dy)
         })
         for(let j=0;j<goal;j++)item(j<wins?'star':'leaf',180+(j-(goal-1)/2)*47,416+wave(j)*3,33)
         signal()

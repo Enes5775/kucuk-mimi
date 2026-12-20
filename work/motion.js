@@ -1,14 +1,16 @@
+import {runner} from './runner'
+import {hills} from './hills'
 // Each round lives in its own closure; all distances are in 360 × 480 playfield units.
 export const help={
   1:'Sepeti sağa sola sürükle. Yağmur hızlanırken dikenlerden kaç, üst üste beş meyve yakala!',
   2:'Rakun kendi zıplar, sen sağa sola sürükle. Yükseldikçe bulutlar daralır, mor bulutlar hareket eder!',
   3:'Sağa sola kayarak mor taşları topla. Düşüş hızlandıkça geçitler daralır!',
-  4:'Sıradaki yaprağın yönüne, sağa ya da sola dokun. Halka her adımda biraz daha hızlı dolar!',
+  4:'Sıradaki yaprağın yönüne dokun veya okları kullan. Halka dolmadan zıpla. Üst üste beş doğru adımda nilüfer bonusu kazan!',
   5:'Basılı tutunca yüksel, bırakınca alçal. Kristallerin arası daralmadan yıldızları hedefle.',
   6:'Bulutunu her yöne sürükleyerek uçurtmaları yakala. Gri bulutlar ilerledikçe çiftler hâlinde gelir!',
   7:'Dokunarak konileri aş, ikinci kez dokunarak daha yükseğe zıpla. Kaykay gittikçe hızlanır!',
-  8:'Kalbin olduğu şeride dokunarak kütükleri aş. Koşu hızlandıkça bir sonraki kalbi takip et!',
-  9:'Sağa basarak gaz ver, sola basarak fren yap. Yol ilerledikçe yeşil alan daralır, suyu yeşilde geç!',
+  8:'Sağa sola kaydır, yukarı zıpla, aşağı kay! Kütükleri aş, dalların altından geç ve kalpleri topla. Yön tuşları da çalışır.',
+  9:'Sağda gaz, solda fren. Havada burnu kaldırmak için gaz, indirmek için fren yap. Yakıtları topla!',
   10:'Dokunarak tavanla yer değiştir. Direkler sıklaşırken kurabiyeleri takip et!'
 }
 
@@ -17,10 +19,9 @@ const tau=2*PI,range=(a,b)=>a+Math.random()*(b-a),clamp=(x,a,b)=>min(b,max(a,x))
 const ink='#603c67',white='#fffcf4',gold='#ffc844',pink='#ff6189',mint='#61dec3'
 export function motion(id,g){
   const c=g.c
-  // Replay adds at most 18% of a difficulty step. Never raise the time cap.
-  const replay=clamp((g.level||1)-1,0,4)/4
-  const elapsed=()=>clamp(g.t/45,0,1)
-  const progress=()=>clamp(elapsed()+replay*.18,0,1.18)
+  if(id===8)return runner(g)
+  if(id===9)return hills(g)
+  const progress=()=>1.16*(1-exp(-g.t/38))
   let meter=progress
   let lives=3,grace=0,hurt=0,finished=false,spark=0
   function oval(x,y,rx,ry,color,stroke,w=2,a=0){
@@ -89,7 +90,7 @@ export function motion(id,g){
   function rain(){
     const p=control(),drops=[]
     let next=.25,count=0,combo=0,pop=0,tilt=0
-    g.hint('5 meyve üst üste = 5 bonus!')
+    let lost=0;g.hint('5 meyve üst üste +5 • 4 kaçırırsan bir can gider')
     function move(x){p.target(x)}
     return {move,down:move,key:p.key,
       update(d){
@@ -99,7 +100,7 @@ export function motion(id,g){
           const bad=++count%5===0
           const pace=progress()
           drops.push({x:range(24,336),y:-21,kind:bad?'thorn':count%3?'berry':count%2?'orange':'apple',v:155+pace*130.5+range(-7,13),a:range(-1,1)})
-          next=g.t+max(.32-.025*replay,.69-pace*.405)
+          next=g.t+max(.32-.025*progress(),.69-pace*.405)
         }
         for(let i=drops.length-1;i>=0;i--){
           const b=drops[i];b.y+=b.v*d
@@ -110,7 +111,7 @@ export function motion(id,g){
               combo++;pop=.23
               score(combo===5?6:1,p.x,379,415+combo*60,combo===5)
               if(combo===5)combo=0
-            }else if(b.kind!=='thorn')combo=0
+            }else if(b.kind!=='thorn'){combo=0;if(++lost===4){miss(p.x,399);lost=0}g.hint('Kaçan meyve  '+lost+' / 4 • Dördüncüde bir can gider')}
             drops.splice(i,1)
           }
         }
@@ -137,7 +138,7 @@ export function motion(id,g){
   function climb(){
     const p=control(),pads=[{x:180,y:412,w:107,taken:true,used:true,sway:0,base:180}]
     let y=385,vy=-448,peak=0,level=0
-    meter=()=>min(1,peak/4100)+replay*.18
+    meter=()=>min(1.15,peak/4700)
     function spawn(){
       while(pads.at(-1).y>0){
         const a=pads.at(-1),pace=meter()
@@ -159,7 +160,7 @@ export function motion(id,g){
         const past=y+26
         vy+=920*d;y+=vy*d
         for(const a of pads){
-          a.x=a.base+a.sway*sin((2.3+replay*.27)*g.t)
+          a.x=a.base+a.sway*sin((2.3+meter()*.27)*g.t)
           if(a.bounce>0)a.bounce=max(0,a.bounce-d)
           if(!a.taken&&abs(p.x-a.x)<31&&abs(y-a.y+36)<37){
             a.taken=true;score(2,a.x,a.y-40,788,true)
@@ -252,59 +253,90 @@ export function motion(id,g){
         })
       }}
   }
-  function pond(){
-    let row=0,jump=0,wait=0,count=0,steps=[],start=0
-    meter=()=>min(count/25,1)+replay*.18
-    const x=i=>180+i*87
+function pond(){
+    let count=0,chain=0,wait=0,jump=0,span=.29,queued=0,ripple=0,began=false
+    const rows=[0],x=i=>180+64*i
+    meter=()=>1-exp(-count/21)
     function extend(){
-      while(steps.length<7){
-        const n=steps.at(-1)??row
-        steps.push(n+(abs(n)===1?-n:Math.random()<.5?-1:1))
+      while(rows.length<8){
+        const n=rows.at(-1)
+        rows.push(n+(abs(n)===2?-Math.sign(n):Math.random()<.5?-1:1))
       }
     }
-    extend();g.hint('Yaprak hangi tarafta?')
-    function tryStep(s){
-      if(jump>0||hurt>0)return
-      if(steps[0]!==row+s){miss(x(row+s),344);wait=0;return}
-      jump=.245;start=row;row=steps.shift();extend();wait=0
-      g.tone(300+count%6*52,.18,'triangle',626)
+    extend()
+    g.hint('Sıradaki yaprağa ya da yön okuna dokun')
+    function splash(){
+      chain=0;wait=0;ripple=.45;queued=0;miss(x(rows[0]),380)
+      g.hint('Sıradaki yaprağın olduğu tarafa dokun')
     }
-    return {down(a){tryStep(a<180?-1:1)},key(k,b){if(b&&['ArrowLeft','ArrowRight'].includes(k))tryStep(k==='ArrowLeft'?-1:1)},
+    function go(dir){
+      if(hurt||finished)return
+      if(jump){if(jump<.12)queued=dir;return}
+      began=true
+      if(rows[1]!==rows[0]+dir){splash();return}
+      jump=span=.30-.135*meter();wait=0
+      g.tone(308+chain%5*59,.14,'triangle',646)
+    }
+    return {
+      down(a,b){go(!jump&&abs(b-306)<29&&abs(a-x(rows[1]))<36?rows[1]-rows[0]:a<180?-1:1)},
+      key(k,b){if(b&&['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(k))go(k==='ArrowLeft'||k==='KeyA'?-1:1)},
       update(d){
-        if(jump>0){
+        ripple=max(0,ripple-d)
+        if(jump){
           jump=max(0,jump-d)
-          if(!jump){count++;score(count%5===0?4:1,x(row),344,517,count%5===0)}
-        }else if(!hurt){
-          wait+=d/max(1.02-replay*.11,3.12-meter()*2.1)
-          if(wait>1){wait=0;miss(x(row),390)}
+          if(!jump){
+            count++;chain++;rows.shift();extend();ripple=.36
+            const bonus=chain%5===0
+            score(bonus?5:1,x(rows[0]),318,bonus?871:488,bonus)
+            g.hint(bonus?'Nilüfer bonusu!  +5':'Seri  '+chain+'  •  Bonusa '+(5-chain%5)+' adım')
+            const dir=queued;queued=0;if(dir)go(dir)
+          }
+        }else if(began&&!hurt){
+          wait+=d/(.53+2.12*exp(-count/15))
+          if(wait>=1)splash()
         }
       },
       draw(){
-        g.sky('sea')
-        g.round(-5,-5,370,490,1,'#43c9d5e8')
-        for(let i=0;i<29;i++){
-          const u=i*171%367+sin(g.t+i)*7,v=i*109%482
-          oval(u,v,11+sin(g.t+i)*5,2,'#e9ffff64')
+        const t=jump?1-jump/span:0,flow=(count+t)*73
+        const lake=c.createLinearGradient(0,0,0,480)
+        lake.addColorStop(0,'#31699c');lake.addColorStop(.63,'#26b6bf');lake.addColorStop(1,'#89ead4')
+        c.fillStyle=lake;c.fillRect(0,0,360,480)
+        for(let i=0;i<38;i++){
+          const a=i*127%357+sin(g.t+i)*6,b=(i*73+flow*.44)%500
+          oval(a,b,8+sin(g.t+i)*4,1.4,'#e9ffff55')
+          if(i%7===0)oval(a+10,b+6,2,2,'#e9ffff98')
         }
-        const t=jump?1-jump/.245:1
-        const all=[row,...steps]
-        if(jump)all.unshift(start)
-        all.forEach((a,j)=>{
-          const q=j-(jump?t:0),v=389-q*76+sin(g.t*2+j)*2,u=x(a)
-          oval(u,v+7,40,20,'#138e8785')
-          oval(u,v,39,20,'#88de75','#377f71')
-          path([u-32,v-4,u-19,v-12,u-1,v-15],'#c5f79b',4)
-          path([u,v,u+39,v-8,u+40,v+3],null,0,'#49c6c8')
-          if(q>0&&q<=1)g.item('flower',u,v-8+sin(g.t*5)*3,29)
-        })
-        if(!jump){
-          c.beginPath();c.arc(x(row),359,40,-PI/2,-PI/2+wait*tau)
-          c.strokeStyle=wait>.7?pink:white;c.lineWidth=5;c.stroke()
+        for(let i=0;i<14;i++){
+          const a=i%2?358:2,b=(i*109+flow*.88)%570-45
+          oval(a,b,15,30,'#14626d77',null,0,.55)
+          oval(a,b-4,12,27,'#6db691',null,0,.55)
+          if(i%3===0)g.item('flower',a,b-13,26)
         }
-        hero(jump?x(start)+(x(row)-x(start))*t:x(row),360-sin(t*PI)*45,56,sin(t*PI)*.17)
-        for(let s of [-1,1])arrow(180+126*s,444,s)
+        for(let j=7;j>=0;j--){
+          const a=x(rows[j]),b=379-(j-t)*73+sin(g.t*2+j+count)*2
+          if(b< -30)continue
+          if(!j&&ripple)oval(a,b,60-ripple*56,29-ripple*24,'#fff1','#fff9',2)
+          const active=j===1
+          oval(a,b+6,33,18,'#074f677e')
+          oval(a,b+2,33,18,'#36886c')
+          oval(a,b,33,17,active?'#b0ef69':'#78d992',active?'#fff4bc':'#53ac78',active?3:1)
+          for(let k=0;k<6;k++)path([a,b,a+27*cos(k*tau/6),b+13*sin(k*tau/6)],'#3b92574f',1.5)
+          path([a,b,a+34,b-8,a+35,b+1],null,0,'#268b96')
+          path([a-24,b-7,a-14,b-12,a-5,b-13],'#e0ffab',3)
+          if(j>0&&(chain+j)%5===0)g.item('flower',a,b-14,31)
+          else if(active)g.circle(a,b-3,4,'#fffbd2')
+        }
+        const a=x(rows[0])+(x(rows[1])-x(rows[0]))*t
+        if(!jump&&began){
+          c.beginPath();c.arc(a,354,34,-PI/2,-PI/2+wait*tau)
+          c.strokeStyle=wait>.72?pink:white;c.lineWidth=4;c.stroke()
+        }
+        hero(a,354-sin(t*PI)*48,53,sin(t*PI)*.22*(rows[1]-rows[0]))
+        for(const side of [-1,1])arrow(180+122*side,443,side)
+        g.round(120,426,120,34,17,'#fffcf4ef');g.text(count+' adım',180,443,16,ink)
       }}
   }
+
   function rocket(){
     let y=229,vy=0,power=false,dist=0,last=226
     const gates=[]
@@ -463,122 +495,6 @@ export function motion(id,g){
         })
       }}
   }
-  function forest(){
-    let lane=0,x=180,next=0,dist=0
-    const rows=[]
-    const lx=(n,q)=>180+n*(26+90*q)
-    function pick(a,b){
-      const gap=26+90*clamp((b-96)/290,0,1)
-      lane=clamp(Math.round((a-180)/gap),-1,1)
-    }
-    g.hint('Kalbin olduğu şeride dokun')
-    return {down:pick,move:pick,key(k,b){if(b)lane=clamp(lane+(k==='ArrowLeft'?-1:k==='ArrowRight'?1:0),-1,1)},
-      update(d){
-        x+=clamp(lx(lane,1)-x,-d*780,d*780)
-        const pace=progress(),speed=.5+.315*pace;dist+=d*speed
-        if(g.t>next){rows.push({lane:Math.floor(range(-1,2)),q:0});next=g.t+1.57-pace*.675}
-        for(const a of rows){
-          a.q+=d*speed
-          if(a.q>1&&!a.used){
-            a.used=true
-            if(abs(x-lx(a.lane,1))<52)score(3,x,352,574,true);else miss(x,367)
-          }
-        }
-        if(rows[0]?.q>1.29)rows.shift()
-      },
-      draw(){
-        g.sky('forest')
-        path([143,94,217,94,470,482,-110,482],'#9dd477',9,'#f6c694')
-        for(let j=0;j<16;j++){
-          const q=(j/12+dist)%1.23,y=96+290*q*q
-          for(let s of [-1,1]){
-            const u=180+s*(46+219*q*q)
-            g.circle(u,y,5+q*17,'#61aa6a')
-            g.item('leaf',u,y-5,17+q*21,.65*s)
-            if(j%2===0)g.round(lx(s*.5,q*q)-2,y,4,3+11*q,2,'#fff2c9')
-          }
-        }
-        for(const a of [...rows].reverse())for(let j=-1;j<=1;j++){
-          const q=a.q*a.q,u=lx(j,q),y=96+290*q,r=.25+q*.75
-          oval(u,y,r*37,r*8,'#633a4440')
-          if(j===a.lane){
-            if(!a.used)g.item('heart',u,y-24*r+sin(g.t*6)*3,45*r)
-          }
-          else{
-            g.round(u-37*r,y-37*r,74*r,36*r,13*r,'#935444','#653745',2)
-            path([u-23*r,y-26*r,u+15*r,y-26*r],'#c07857',4*r)
-            oval(u+22*r,y-19*r,15*r,17*r,'#ffcd84','#714044')
-            oval(u+22*r,y-19*r,8*r,10*r,'#ffcd84','#cb804a')
-          }
-        }
-        oval(x,393,40,10,'#61325437')
-        hero(x,355-abs(sin(g.t*12))*6,76,(x-lx(lane,1))*.002)
-        for(let s=-1;s<=1;s++){
-          const u=lx(s,1)
-          g.round(u-35,421,70,39,19,lane===s?pink:'#fff9edcb',white)
-          placed(u,441,s*PI/2,()=>path([-8,4,0,-4,8,4],lane===s?white:ink,4))
-        }
-      }}
-  }
-  function drive(){
-    let x=0,v=0,input=0,dist=0
-    meter=()=>min(1,x/5200)+replay*.18
-    const limit=()=>112-21*meter()
-    const h=u=>298+34*sin(u*.016)+43*cos(u*.0081)+8*sin(.036*u)
-    const water=[410]
-    function set(a){input=a>180?1:-1}
-    g.hint('Suya yaklaşırken fren yap')
-    return {down:set,move(a){if(input)set(a)},up(){input=0},key(k,b){if(k==='ArrowLeft'||k==='ArrowRight')input=b?(k==='ArrowRight'?1:-1):0},
-      update(d){
-        const old=x
-        const slope=1.35*(h(x+18)-h(x-18))
-        if(input===1||v>0)v=clamp(v+d*(input>0?103:input<0?-254:-45)+d*slope,input<0?min(v,54):0,213)
-        x+=d*v
-        if(x>dist+112){dist+=112;score(1,90,h(x)-55,228)}
-        if(water.at(-1)-x<373)water.push(water.at(-1)+range(410,590)-meter()*71)
-        if(water[0]<x-150)water.shift()
-        if(water.some(u=>old<u&&x>=u)){
-          g.burst(94,h(x),'#7fe2ff')
-          if(v>limit()){miss(94,h(x)-7);v*=.34}
-          else score(6,94,h(x)-17,671,true)
-        }
-      },
-      draw(){
-        g.sky('garden')
-        const road=[]
-        for(let u=-8;u<375;u+=4)road.push(u,h(x+u-95))
-        path([...road,378,490,-9,490],null,0,'#da916f')
-        path(road,'#b86b58',19);path(road,'#ffcb86',14);path(road,'#bc7547',2)
-        for(let w of water){
-          const a=95+w-x,b=h(w)
-          placed(a,b,atan2(h(w+21)-h(w-21),42),()=>{
-            oval(0,0,33,9,'#65caf3',white,2)
-            path([-15,-2,4,-2],white,3)
-          })
-          g.round(a-4,b-85,8,49,3,'#914b45')
-          g.circle(a,b-83,21,v>limit()?'#f75f77':'#36b896',white,3)
-          g.text(v>limit()?'!':'✓',a,b-83,22,white)
-        }
-        const left=h(x-26),right=h(x+26)
-        placed(95,(left+right)/2-13,atan2(right-left,52),()=>{
-          hero(-6,-42+sin(x*.19)*1.7,46)
-          g.round(-44,-27,88,28,11,pink,ink)
-          g.round(-21,-38,45,20,6,'#ffe1e1','#d94569')
-          g.item('heart',0,-14,20)
-          g.circle(36,-16,6,white)
-          for(const s of [-1,1])wheel(s*26,0,13,x*.08)
-        })
-        g.round(183,13,163,30,15,white)
-        const zone=limit()*.65
-        g.round(195,24,zone,8,4,'#46c684');g.round(196+zone,24,139-zone,8,4,'#ff7283')
-        g.circle(196+v*.65,28,7,ink,white)
-        for(let s of [-1,1]){
-          const u=180+s*83
-          g.round(u-68,410,136,50,20,s===input?ink:white,'#ffe0e4',3)
-          g.text(s<0?'Fren':'Gaz',u,435,19,s===input?white:ink)
-        }
-      }}
-  }
   function roll(){
     let dist=0,dir=1,y=389,flip=0,origin=y,next=0,last=1
     const poles=[]
@@ -634,7 +550,7 @@ export function motion(id,g){
         oval(59,y-15,8,3,white,null,0,-.8)
       }}
   }
-  const round=[null,rain,climb,fall,pond,rocket,surf,skate,forest,drive,roll][id]()
+  const round=[null,rain,climb,fall,pond,rocket,surf,skate,null,null,roll][id]()
   return {...round,update(dt){
     hurt=max(0,hurt-dt);grace=max(0,grace-dt);spark=max(0,spark-dt)
     if(!finished)round.update(dt)

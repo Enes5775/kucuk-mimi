@@ -1,9 +1,10 @@
+import {fish} from './fish'
 // All physics use game-space units, independent of CSS size or device scale.
 export const help={
   11:'Uçan meyvelerin üzerinden parmağını ya da fareyi sürükle. Tek hamlede birkaçını kesersen daha çok puan kazanırsın.',
   12:'Balonlar kaçmadan dokunarak patlat. Yıldızlı balonlar üç puan değerinde!',
-  13:'Parmağını veya fareyi gezdirerek Mimi’yi yüzdür. Küçük balıkları topla, kırmızı işaretlilerden uzak dur.',
-  23:'Kutuyu bırakmak için dokun. Kutuların üst üste gelen kısmı kalır. Üç ıskadan önce hedef kata ulaş.',
+  13:'Mimi’yi sürükle veya oklarla yüzdür. Küçükleri ye, ünlemli balıklardan kaç. Büyüdükçe yeni denizlere açıl!',
+  23:'Kutuyu bırakmak için dokun. Kutuların üst üste gelen kısmı kalır. Üç ıskadan önce olabildiğince yüksel. Tam isabette kutu genişler!',
   24:'Dokunarak başlat, yastığı kaydırarak topu sektir. Yıldızlar komşu şekerleri de kırar. Üç topun bitmeden hepsini temizle.',
   28:'Sahaya basılı tut ve noktalı çizgiyle nişan al. Hareketli çemberi hedefle, atış için bırak.',
   29:'Kalede boş bir köşeye basılı tut. Rakip kaleci uzaklaştığında bırakarak şut çek.',
@@ -42,7 +43,7 @@ function slideKey(key,pressed,controls){
   if(key==='ArrowRight')controls.r=pressed
 }
 export function sports(id,g){
-  return ({11:slice,12:party,13:dive,23:tower,24:bricks,28:hoops,29:penalty,30:volley,31:pool})[id](g)
+  return ({11:slice,12:party,13:fish,23:tower,24:bricks,28:hoops,29:penalty,30:volley,31:pool})[id](g)
 }
 
 function slice(g){
@@ -151,63 +152,14 @@ function party(g){
     }
   }
 }
-function dive(g){
-  const c=g.c,fish=[]
-  let x=181,y=250,tx=x,ty=y,r=18,next=0,safe=0,life=3
-  const target=(u,v)=>{tx=u;ty=v}
-  g.hint('Kırmızı ünlemli balıklara dikkat')
-  return {
-    down:target,move:target,
-    update(dt){
-      const dx=clamp(tx,r,360-r)-x,dy=clamp(ty,r+24,470-r)-y
-      const k=Math.min(1,255*dt/(dist(dx,dy)||1))
-      x+=dx*k;y+=dy*k;safe-=dt
-      if(g.t>=next){
-        const side=Math.random()<.5?1:-1,tempo=pace(g),level=tier(g)
-        const big=g.t>1.5&&Math.random()<.16+.12*tempo+.021*level
-        fish.push({x:side===1?-38:398,y:rand(74,425),vx:side*(rand(58,100)+tempo*39+level*7),r:big?r+rand(3,9):rand(9,r-2),a:rand(0,tau)})
-        next=g.t+.74-.19*tempo-.023*level
-      }
-      for(let i=fish.length-1;i>=0;i--){
-        const f=fish[i];f.x+=f.vx*dt;f.y+=sin(g.t*3+f.a)*dt*38
-        if(dist(f.x-x,f.y-y)<r+.7*f.r){
-          if(f.r>r){
-            if(safe>0)continue
-            safe=1.45;life--;g.tone(250,.34,'triangle',87);g.burst(x,y,'#ff6986')
-            if(!life){g.end('Dalış sona erdi!');return}
-          }else{
-            g.add(1,f.x,f.y);g.tone(280+r*6,.17,'sine',880+r*7);g.burst(f.x,f.y,'#adeffa')
-            r=Math.min(34,r+.72)
-          }
-          fish.splice(i,1)
-        }else if(f.x>415||f.x<-55)fish.splice(i,1)
-      }
-    },
-    draw(){
-      g.sky('ocean')
-      for(let i=0;i<17;i++)g.circle((25+i*73+5*sin(i+g.t))%360,490-(i*91+g.t*34)%510,3+i%5,'#ffffff2e','#ffffff80',1.4)
-      for(const f of fish){
-        c.save();c.translate(f.x,f.y);c.scale(Math.sign(f.vx),1)
-        g.item('fish',0,0,f.r*2.2,.1*sin(g.t*7+f.a));c.restore()
-        if(f.r>r){g.circle(f.x,f.y-f.r*.78,10,'#f64464','#fff',1.6);g.text('!',f.x,f.y-f.r*.78,15,'#fff')}
-      }
-      c.save();if(safe>0)c.globalAlpha=.66+.29*cos(g.t*23)
-      g.circle(x,y,r+5,'#bbf9ff75','#fff',2)
-      g.pet(x,y,r*1.7,safe>0?'sad':'happy',.13*sin(5*g.t))
-      oval(c,x-r*.5,y-r*.72,r*.28,2,'#fff',-.54);c.restore()
-      for(let i=0;i<life;i++)g.item('heart',22+i*25,21,23)
-    }
-  }
-}
-
 function tower(g){
-  const level=tier(g),goal=12+level*2
-  const c=g.c,stack=[{x:180,y:406,w:180-level*6,col:'#996aad'}],offcuts=[]
+  let floors=0,chain=0
+  const c=g.c,stack=[{x:180,y:406,w:180,col:'#996aad'}],offcuts=[]
   let cam=0,box,dir=1,lives=3,shake=0
   function spawn(){
     const top=stack.at(-1),w=top.w
     box={x:dir===1?w/2:360-w/2,y:top.y-155,w,vy:0,col:colors[(stack.length-1)%6]}
-    g.hint('Kule  '+(stack.length-1)+' / '+goal)
+    g.hint(floors+' kat'+(chain?'   •   Tam isabet ×'+chain:''))
   }
   spawn()
   function drop(){
@@ -229,9 +181,10 @@ function tower(g){
       const top=stack.at(-1)
       cam+=(Math.max(0,318-top.y)-cam)*dt*9
       shake=Math.max(0,shake-dt)
+      while(offcuts.length&&offcuts[0].y+cam>520)offcuts.shift()
       for(const p of offcuts){p.y+=p.v*dt;p.v+=1230*dt;p.x+=p.dx*dt}
       if(!box.vy){
-        const speed=Math.min(255,112+level*9+stack.length*7)
+        const speed=Math.min(255,119+floors*6)
         box.x+=dir*speed*clamp(box.w/65,.52,1)*dt
         if(box.x<box.w/2||box.x>360-box.w/2){box.x=clamp(box.x,box.w/2,360-box.w/2);dir*=-1}
       }else{
@@ -241,17 +194,19 @@ function tower(g){
         dir=box.x>180?1:-1
         shake=.2
         if(span<Math.min(16,box.w*.76)){
+          chain=0
           offcuts.push({...box,v:30,dx:Math.sign(dx)*74})
           g.tone(190,.33,'triangle',86)
-          if(!--lives){g.end('Kulen '+(stack.length-1)+' katlı oldu!');return}
+          if(!--lives){g.end('Kulen '+floors+' katlı oldu!');return}
         }else{
-          const perfect=abs(dx)<10
+          const perfect=abs(dx)<Math.max(5,10-floors*.14)
+          chain=perfect?chain+1:0;floors++
           if(!perfect)offcuts.push({...box,w:abs(dx),x:box.x+Math.sign(dx)*span*.5,dx:Math.sign(dx)*96,v:-55})
-          box.y=top.y-29;box.x=perfect?top.x:top.x+dx*.5;box.w=perfect?top.w:span
-          g.add(perfect?3:1,box.x,box.y+cam);g.tone(247*2**(stack.length/11),.2,'triangle',perfect?980:649)
+          box.y=top.y-29;box.x=perfect?top.x:top.x+dx*.5;box.w=perfect?Math.min(180,top.w+8,2*top.x,720-2*top.x):span
+          g.add(perfect?3:1,box.x,box.y+cam);g.tone(247*2**((floors%12)/11),.2,'triangle',perfect?980:649)
           if(perfect)g.burst(box.x,box.y+cam,'#ffe795')
           stack.push(box)
-          if(stack.length>goal){g.end(goal+' katlı hediye kulesi hazır!');return}
+          if(stack.length>18)stack.shift()
         }
         spawn()
       }
@@ -263,9 +218,7 @@ function tower(g){
       g.pet(42,391,70,'happy')
       for(const b of [...stack,...offcuts])parcel(b)
       if(!box.vy){
-        c.save();c.setLineDash([4,6])
-        for(const x of [box.x-box.w*.5,box.x+box.w*.5])path(c,[x,box.y+28,x,box.y+155],'#fff9')
-        c.restore();path(c,[box.x,box.y,box.x,-450],'#ffecab',3)
+        path(c,[box.x,box.y,box.x,box.y-240],'#ffecab',3)
         g.item('star',box.x,box.y-8,25)
       }
       parcel(box);c.restore()
@@ -315,7 +268,7 @@ function bricks(g){
     }
     if(y>492){
       g.tone(281,.3,'triangle',104)
-      if(!--lives){g.end('Şeker turu bitti!');return true}
+      if(!--lives){g.end('Şeker turu bitti!',false);return true}
       vy=vx=0;x=p;y=400;g.hint('Yeni top için dokun')
     }
     for(let i=tiles.length-1;i>=0;i--){

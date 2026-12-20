@@ -17,7 +17,7 @@ window.step=(n=1)=>{for(let i=0;i<n;i++){
 }}
 })
 await page.goto(pathToFileURL(path.resolve('../outputs/Mimi.html')).href)
-if(process.argv.includes('--expert'))await page.evaluate(()=>{for(let i=1;i<=39;i++)localStorage.setItem('mimi.tier.'+i,'5')})
+if(process.argv.includes('--expert'))await page.evaluate(()=>{for(let i=1;i<=39;i++)localStorage.setItem('kucuk-mimi.tier.'+i,'5')})
 await page.evaluate(()=>{
 step()
 window.query=s=>document.querySelector(s)
@@ -40,7 +40,7 @@ if(query('.miniPet')){
 check(query('.arcbox p')?.textContent.length>18,'instructions')
 click('.arcprimary')
 step(6)
-const el=query('.arena canvas'),r=el.getBoundingClientRect()
+const el=query('.arena canvas'),r=el.getBoundingClientRect();el.setPointerCapture=()=>{}
 check(r.width>220&&r.height>290&&r.bottom<innerHeight,'size '+r.width+'x'+r.height)
 const input=(x,y,dx=x,dy=y)=>{
  const send=(type,X,Y)=>el.dispatchEvent(new PointerEvent('pointer'+type,{pointerId:1,clientX:r.left+X*r.width/360,clientY:r.top+Y*r.height/480,buttons:type==='up'?0:1,pointerType:'mouse',bubbles:true}))
@@ -51,14 +51,18 @@ else if(id===34){input(39,430);input(60,270);step(1);input(135,270);input(30,431
 else if(id===35){input(180,66);input(110,360);input(123,93);input(200,365);input(237,97)}
 else if(id===36){input(40,397);step(2);input(250,453)}
 else if(id===31)input(180,354,180,462)
-else input(145,185,199,255)
+else if(id===9){window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowRight'}));step(12)}else if(id===8||id===13)step(10);else input(145,185,199,255)
 step(1)
 snap()
 if(id>=32){
  click('.finish');step(1)
  if(id!==34)check(query('.arcbox img')?.src.startsWith('data:image/png'),'export')
 }else{
- for(let i=0;i<460&&query('.arena');i++)step()
+ if(id<=10||id===13||id===23||id===24){
+check(!query('.arcbar .lv')||id===24,'unexpected level')
+if([4,23,24].includes(id)){if(id===23||id===24)step(270);check(query('.arena')||id!==23,'tower ended early')}
+if(query('.arena')){click('.toList');return 'survival'}
+}else for(let i=0;i<800&&query('.arena');i++)step()
 }
 check(query('h3'),'did not reach result')
 const result=query('.arcbox').innerText.replace(/\s+/g,' ')

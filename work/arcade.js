@@ -11,8 +11,10 @@ const helps={...m,...l,...s,...st}
 const filters=['Tümü','Aksiyon','Bulmaca','Spor','Atölye','Bonus']
 let filter=0,scroll=0,last=0
 // Finishing one mini-game never gates another. Save each track separately.
+const staged=id=>id>=14&&id<=27&&id!==23||id===31
 const progress=new Map()
 function tier(id){
+ if(!staged(id))return 1
  if(!progress.has(id)){
   let value=1
   try{value=Number(localStorage.getItem('kucuk-mimi.tier.'+id))||1}catch{}
@@ -21,6 +23,7 @@ function tier(id){
  return progress.get(id)
 }
 function advance(id,level){
+ if(!staged(id))return 1
  const value=Math.min(5,Math.max(tier(id),level+1))
  progress.set(id,value)
  try{localStorage.setItem('kucuk-mimi.tier.'+id,value)}catch{}
@@ -72,23 +75,18 @@ if(Object.values(legacy).includes(key)){
  host.insertAdjacentHTML('beforeend',home);const el=host.lastChild;el.classList.add('oldhome');el.onclick=api.home
  return stop
 }
-const id=Number(key),name=titles[id],creative=id>=32,puzzle=category(id)===2&&id!==23&&id!==24
+const id=Number(key),name=titles[id],creative=id>=32,puzzle=staged(id),endless=id<=10||id===13||id===23
 let level=tier(id),duration=0
 host.innerHTML='<section id="arcade" style="--bg:'+['','#c3eaff','#e1d4ff','#b7ecd9','#ffc2db'][category(id)]+'"></section>'
-const root=host.firstChild,title='<div class="mtop">'+back+'<h2>'+name+'</h2>'+home+'</div>',store='kucuk-mimi.score.'+id
-let frame,control,ended=true,best=null,instance,shot
+const root=host.firstChild,title='<div class="mtop">'+back+'<h2>'+name+'</h2>'+home+'</div>',store='kucuk-mimi.score.'+id+([8,9,13,23,4].includes(id)?'.v2':'')
+let frame,control,ended=true,best=null,instance,shot,bank
 function loadBest(){
  best=null
- try{best=localStorage.getItem(store+'.'+level)}catch{}
+ try{best=localStorage.getItem(store+'.'+level);if(!puzzle&&!creative)for(let i=2;i<=5;i++){const old=localStorage.getItem(store+'.'+i);if(+old>+best)best=old}}catch{}
 }
 loadBest()
-function challenge(){
- if(!creative)return ''
- if(id===36)return level+' farklı pozda fotoğraf çek'
- return [1,3,5,7,10][level-1]+' '+({32:'süs',34:'nota',35:'çiçek'})[id]+' • '+level+' farklı '+(id===34?'tuş':'çeşit')
-}
 function stop(){
-ended=true;cancelAnimationFrame(frame);control?.abort();instance?.dispose?.();instance=null
+if(!ended&&bank)bank();bank=null;ended=true;cancelAnimationFrame(frame);control?.abort();instance?.dispose?.();instance=null
 }
 function controls(){
 root.querySelector('.toHome').onclick=api.home
@@ -100,7 +98,7 @@ const next=done&&passed?advance(id,level):level
 const high=done&&!creative&&(best==null||score>+best)
 if(high){best=score;try{localStorage.setItem(store+'.'+level,score)}catch{}}
 root.className=''
-root.innerHTML=title+'<div class="arcbox">'+(shot?'<img alt="Eserin">':'<canvas width="600" height="340"></canvas>')+'<strong class="lv">Seviye '+level+' / 5</strong>'+
+root.innerHTML=title+'<div class="arcbox">'+(shot?'<img alt="Eserin">':'<canvas width="600" height="340"></canvas>')+'<strong class="lv">'+(puzzle?'Seviye '+level+' / 5':creative?'Serbest atölye':endless?'Sonsuz • Rekor denemesi':'45 saniye')+'</strong>'+
 (done?'<h3></h3>':'')+'<p></p>'+(best!=null&&!creative?'<small>Rekorun • '+best+'</small>':'')+
 (shot?'<button class="arcsecondary export">Resmi indir</button>':'')+
 '<div class="mgroup"><button class="arcprimary">'+(next>level?'Seviye '+next+' →':done?'Tekrar oyna':'Başla')+'</button>'+(done?'<button class="arcsecondary return">Oyunlara dön</button>':'')+'</div></div>'
@@ -110,7 +108,7 @@ if(done){
  root.querySelector('.return').onclick=api.exit
  api.sound(passed?'win':'miss')
 }
-root.querySelector('p').textContent=done?(creative?(!passed?'Seviye hedefi • '+challenge():shot?'Hatıranı saklayabilirsin.':'Çaldığın nota sayısı • '+score):score+' puan'):helps[id]+(creative&&level>1?' Seviye hedefi • '+challenge():'')
+root.querySelector('p').textContent=done?(creative?(shot?'Hatıranı saklayabilirsin.':'Çaldığın nota sayısı • '+score):score+' puan'+(passed&&puzzle&&level===5?' • Tüm seviyeler tamamlandı!':'')):helps[id]
 if(shot){
 root.querySelector('img').src=shot
 root.querySelector('.export').onclick=()=>{const a=document.createElement('a');a.href=shot;a.download='Mimi-'+id+'.png';a.click()}
@@ -125,23 +123,23 @@ start.onclick=()=>{level=next;loadBest();play()};start.focus({preventScroll:true
 }
 function play(){
 stop();ended=false;shot=null;control=new AbortController()
-duration=creative?0:puzzle?60+5*(level-1):45
-let done='',particles=[],hold=null
+duration=creative||endless||id===24?0:id===31?90+10*(level-1):puzzle?60+5*(level-1):45
+let failed=false,done='',particles=[],hold=null
 api.sound('tap')
 root.className='playing';root.innerHTML=title+'<div class="arcbar"><div>'+icon(creative?'heart':'star')+'<b>0</b></div>'+(creative?'<button class="finish">Bitir ✓</button>':'<span></span>')+'</div><div class="arena"><canvas width="720" height="960"></canvas></div><div class="hint"></div>'
 controls()
-root.querySelector('.arcbar').firstElementChild.insertAdjacentHTML('afterend','<strong class="lv">Sv. '+level+' / 5</strong>')
+if(puzzle)root.querySelector('.arcbar').firstElementChild.insertAdjacentHTML('afterend','<strong class="lv">Sv. '+level+' / 5</strong>')
 const canvas=root.querySelector('canvas'),c=canvas.getContext('2d'),label=root.querySelector('b'),clock=root.querySelector('.arcbar span'),hint=root.querySelector('.hint')
 c.scale(2,2);c.lineJoin=c.lineCap='round'
 const g={...art(c),c,level,t:0,score:0,tone:api.tone,pose:api.act,photo:api.photo,name:api.name,
  add(n,x=180,y=180){
  g.score=Math.max(0,g.score+n);label.textContent=g.score
  if(n)particles.push({x,y,age:0,vx:0,vy:-52,n})
- },end(msg){done=msg||'Tur bitti!'},hint(str){hint.textContent=str},
+ },end(msg,won=true){failed=!won;done=msg||'Tur bitti!'},hint(str){hint.textContent=str},
  burst(x,y,color='#ffa833'){for(let j=0;j<9;j++)particles.push({x,y,age:0,vx:Math.sin(7*j)*75,vy:Math.cos(7*j)*75-45,color})}
 }
+if(endless)bank=()=>{if(!done&&g.score>+best)try{localStorage.setItem(store+'.'+level,g.score)}catch{}}
 instance=factory(id)(id,g)
-if(creative&&level>1)hint.insertAdjacentHTML('afterend','<div class="brief"></div>')
 if(creative)root.querySelector('.finish').onclick=()=>{if(instance.finish)instance.finish();else g.end('Harika oldu!')}
 const signal=control.signal
 function handle(e){
@@ -156,18 +154,19 @@ function handle(e){
 }
 for(let k of ['down','move','up','cancel'])canvas.addEventListener('pointer'+k,handle,{signal})
 for(let k of ['keydown','keyup'])window.addEventListener(k,e=>{if(!e.repeat)instance?.key?.(e.code,k==='keydown');if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()},{signal})
+const pressed=new Set()
+window.addEventListener('keydown',e=>pressed.add(e.code),{signal})
+window.addEventListener('keyup',e=>pressed.delete(e.code),{signal})
+window.addEventListener('blur',()=>{for(const k of pressed)instance?.key?.(k,false);pressed.clear();if(endless&&hold!=null){hold=null;instance?.up?.(180,240)}},{signal})
 let prev=performance.now()
 function loop(now){
 if(ended)return
 let dt=document.hidden?0:Math.max(0,Math.min((now-prev)/1000,.18));prev=now
 for(let left=dt;left>0&&!done;left-=.02){const step=Math.min(.02,left);g.t+=step;instance.update?.(step)}
-if(clock){clock.textContent=Math.max(0,Math.ceil(duration-g.t))+' sn';if(g.t>=duration)done=done||'Süre doldu!'}
+if(clock&&!duration)clock.textContent=endless?'∞  '+Math.floor(g.t)+' sn':''
+if(clock&&duration){clock.textContent=Math.max(0,Math.ceil(duration-g.t))+' sn';if(g.t>=duration)done=done||'Süre doldu!'}
 c.save();c.clearRect(0,0,360,480);instance.draw();c.restore()
-if(creative&&level>1){
- const el=root.querySelector('.brief'),goal=instance.goal()
- const str=goal?'✓ Hedef tamamlandı':challenge()
- if(el.textContent!==str)el.textContent=str
-}
+
 for(let p of particles){
  p.age+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt
  c.save();c.globalAlpha=Math.min(1,Math.max(0,1.5-p.age*2.5))
@@ -176,7 +175,7 @@ for(let p of particles){
  c.restore()
 }
 particles=particles.filter(p=>p.age<.6)
-if(done){shot=instance.image?.();screen(true,done,g.score,puzzle?done!=='Süre doldu!':creative?instance.goal?.()!==false:true);return}
+if(done){shot=instance.image?.();screen(true,done,g.score,puzzle?!failed&&done!=='Süre doldu!':creative||g.score>0);return}
 frame=requestAnimationFrame(loop)
 }
 loop(prev)

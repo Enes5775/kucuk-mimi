@@ -41,19 +41,16 @@ for(let level=1;level<=5;level++){
  await page.setViewportSize({width:390,height:844})
  }
  await page.evaluate(()=>{for(const el of document.querySelectorAll('[data-face]:not(.paired)'))el.click();step(7)})
- assert.equal(await page.evaluate(()=>localStorage['mimi.tier.16']),String(Math.min(5,level+1)))
+ assert.equal(await page.evaluate(()=>localStorage['kucuk-mimi.tier.16']),String(Math.min(5,level+1)))
  if(level===1)await snap('stepUp')
  await page.evaluate(()=>click('.mp-start'))
 }
 await page.evaluate(()=>{click('.mp-close');click('[data-id="2"]');click('.arcprimary');step(260)})
-console.log('next cloud level',await page.evaluate(()=>localStorage['mimi.tier.2']))
-assert.equal(await page.evaluate(()=>localStorage['mimi.tier.2']),'2')
-await page.evaluate(()=>{click('.arcprimary');step(14)})
-await snap('cloud2')
+assert.equal(await page.evaluate(()=>localStorage.getItem('kucuk-mimi.tier.2')),null)
 await page.evaluate(()=>{click('.toList');click('[data-id="15"]');click('.arcprimary');step(360)})
-assert.equal(await page.evaluate(()=>localStorage.getItem('mimi.tier.15')),null)
+assert.equal(await page.evaluate(()=>localStorage.getItem('kucuk-mimi.tier.15')),null)
 await page.evaluate(()=>{click('.return');click('[data-id="1"]');click('.arcprimary');click('.toHome')})
-assert.equal(await page.evaluate(()=>localStorage.getItem('mimi.tier.1')),null)
+assert.equal(await page.evaluate(()=>localStorage.getItem('kucuk-mimi.tier.1')),null)
 console.log('PASS five memory levels, saved state, arcade replay, puzzle timeout, early exits')
 assert.deepEqual(errors,[])
 }finally{await browser.close()}

@@ -29,9 +29,9 @@ Arka plan seviyesi sabittir. Dişli menüsünden dans müziği, rakun sesi ve ef
 
 Oyunlar sekmesinde 13 aksiyon oyunu, 14 bulmaca ve beceri oyunu, 4 spor oyunu, 5 yaratıcı etkinlik ve 3 bonus oyun var. Hepsi baştan açık. Kartları kaydırabilir veya kategoriye dokunabilirsin. Oda simgesi doğrudan Mimi'ye döner. Oyun kolu veya çarpı simgesi oyun listesine götürür.
 
-Her oyunun beş zorluk düzeyi var. Skor oyunlarında tur devam ettikçe tempo artar. Sonuç ekranına kadar oynadığında bir sonraki seviye kaydedilir. Bulmacalarda hedefi tamamlamak gerekir. Örneğin Rakun Hafızası sırasıyla 6, 10, 12, 16 ve 20 kartla oynanır. Yarıda çıktığın tur seviye atlatmaz. Son seviyeye geldiğinde aynı seviyede tekrar oynayabilirsin. Seviye ve rekorlar tarayıcıya kaydedilir. Tarayıcı verilerini silmek veya dosyayı başka bir konumdan açmak kayıtları etkileyebilir.
+Nilüfer Zıplaması, Orman Koşusu, Minik Araba, Minik Balık, Hediye Kulesi ve diğer hayatta kalma oyunlarında süre sınırı yok. Minik Balık’ta boyunu ikiye katladığında bölge değişir. Bulmacaların, Şeker Tuğlaları ve Mini Bilardo’nun beşer seviyesi var. Yalnızca hedef tamamlandığında seviye yükselir. Rakun Hafızası sırasıyla 6, 10, 12, 16 ve 20 kartla oynanır. Rekorlar ve ilerleme bu tarayıcıda saklanır.
 
-Atölyelerde bir sonraki seviyenin hedefi çeşit ve sayı üzerinden belirlenir. Fotoğrafta farklı pozları Yeniden çek ile deneyebilirsin. Yalnız son fotoğraf tutulur. Pastanı, buketini veya son fotoğrafını sonuç ekranındaki Resmi indir ile PNG olarak kaydedebilirsin. Müzik Odası'ndaki Kaydet, çaldığın tuşları o tur için hatırlar. Mikrofon kullanmaz.
+Atölyeler serbesttir. Fotoğrafta farklı pozları Yeniden çek ile deneyebilirsin. Yalnız son fotoğraf tutulur. Pastanı, buketini veya son fotoğrafını sonuç ekranındaki Resmi indir ile PNG olarak kaydedebilirsin. Müzik Odası'ndaki Kaydet, çaldığın tuşları o tur için hatırlar. Mikrofon kullanmaz.
 
 ## Kaynak kodu
 
@@ -42,7 +42,7 @@ npm ci
 node build.cjs
 ```
 
-Üst klasördeki outputs/Mimi.html yeniden oluşturulur. Tarayıcı testleri için Windows'ta varsayılan yola kurulu Chrome gerekir. node qa.cjs ilk sürümden taşınan beş oyunu, menüleri ve yapay sesle mikrofon akışını dener. node arcade-qa.cjs tüm kartların açılışını ve eklenen 34 etkinliğin sonuç ekranı ile tekrar oynanmasını sınar. node tiers.cjs hafızadaki beş kart dizilimini, kaydı ve seviye geçişlerini kontrol eder. node gift.cjs hediye dosyasını üretir, yeniden açar ve test eder. Testler ayrı tarayıcı profili ve yazılımsal WebGL kullanır.
+Üst klasördeki outputs/Mimi.html yeniden oluşturulur. Tarayıcı testleri için Windows'ta varsayılan yola kurulu Chrome gerekir. node qa.cjs ilk sürümden taşınan beş oyunu, menüleri ve yapay sesle mikrofon akışını dener. node arcade-qa.cjs tüm kartların açılışını ve oyun modlarını sınar. node tiers.cjs hafızadaki beş kart dizilimini, kaydı ve seviye geçişlerini kontrol eder. node gift.cjs hediye dosyasını üretir, yeniden açar ve test eder. Testler ayrı tarayıcı profili ve yazılımsal WebGL kullanır.
 
 ## Model ve animasyon
 

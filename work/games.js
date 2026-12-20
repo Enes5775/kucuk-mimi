@@ -112,7 +112,7 @@ export function startGame(key,host,api){
     store='kucuk-mimi.score.'+key+'.'+level
     pairs=[3,5,6,8,10][level-1]
     best=null
-    try{const val=localStorage.getItem(store);if(val!==null)best=Number(val)}catch{}
+    try{const val=localStorage.getItem(store);if(val!==null)best=Number(val);if(key!=='cards')for(let i=2;i<=5;i++){const v=localStorage.getItem(store.slice(0,-1)+i);if(+v>+best)best=+v}}catch{}
   }
   refresh()
   host.innerHTML='<style>'+css+'</style><div class="miniPet"></div>';
@@ -127,7 +127,7 @@ export function startGame(key,host,api){
   function stop(){cancelAnimationFrame(frame);control?.abort()}
   function box(done){
     stop();
-    const next=done?api.advance(level):level
+    const next=done&&memory?api.advance(level):level
     const record=done && (best===null || (memory? points<best:points>best));
     if(record){
       best=points;
@@ -139,7 +139,7 @@ export function startGame(key,host,api){
     const preview=document.createElement('canvas');
     preview.width=540;preview.height=306;preview.className='mp-intro';
     get('.mp-box').firstElementChild.replaceWith(preview);
-    preview.insertAdjacentHTML('afterend','<strong class="lv">Seviye '+level+' / 5'+(memory?' · '+pairs*2+' kart':'')+'</strong>')
+    if(memory)preview.insertAdjacentHTML('afterend','<strong class="lv">Seviye '+level+' / 5'+(memory?' · '+pairs*2+' kart':'')+'</strong>')
     if(done&&next>level)get('.mp-start').textContent='Seviye '+next+' →'+(memory?'  ·  '+[6,10,12,16,20][next-1]+' kart':'')
     let before=0
     const draw=t=>{
@@ -180,7 +180,7 @@ export function startGame(key,host,api){
     points=time=0;control=new AbortController();
     root.innerHTML='<div class="mp-main"><div class="mp-row"><div class="mp-pill">'+icon(logo)+'<span>0</span></div><div class="mp-pill mp-clock"></div>'+close+'</div><div class="mp-area"></div></div>';
     hud=get('.mp-pill span');clock=get('.mp-clock');field=get('.mp-area');
-    clock.insertAdjacentHTML('beforebegin','<strong class="lv">Sv. '+level+'</strong>')
+    if(memory)clock.insertAdjacentHTML('beforebegin','<strong class="lv">Sv. '+level+'</strong>')
     get('.mp-close').onclick=api.exit;
     update={berry,cards,catch:catchHearts,rhythm,bubble}[key]();
     let then=performance.now();
