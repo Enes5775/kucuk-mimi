@@ -3,11 +3,11 @@ import { art } from './art.js';
 import { drawCover } from './covers.js';
 
 const games = {
-  catch: ['Kalp Yakalama','heart','Sepeti parmağınla veya fareyle kaydır. Altın kalpler iki puan!',24],
-  berry: ['Çilek Toplama','eat','Kırmızı çileklere dokun. Yeşil çileklerin olgunlaşmasını bekle!',22],
+  catch: ['Kalp Yakalama','heart','Sepeti parmağınla veya fareyle kaydır. Altın kalpler iki puan. Bombalardan kaç, üç canın var!',24],
+  berry: ['Çilek Toplama','eat','Kırmızı çileklere dokun. Yeşillerin olgunlaşmasını bekle. Bombalara dokunma, üç canın var!',22],
   cards: ['Rakun Hafızası','games','Aynı rozeti taşıyan rakunları en az hamleyle eşleştir.',0],
   rhythm: ['Rakun Dansı','dance','Halka küçülüp oka değdiğinde dokun. Yön tuşlarını da kullanabilirsin.',0],
-  bubble: ['Balon Zinciri','toy','Üstteki sırayı takip ederek doğru baloncukları patlat. Her tam sıra üç bonus puan!',25]
+  bubble: ['Balon Zinciri','toy','Sıra soldan sağa kaybolacak. Balonları aklında tuttuğun sırayla patlat. İki diziyi tamamla, sonraki seviyede bir balon daha gelsin!',0]
 };
 const faces = ['heart','eat','dance','toy','star','gifts'];
 function shuffle(items){
@@ -75,9 +75,9 @@ linear-gradient(#9edffa,#fff7d6 37%,#a1dc8d 37%,#6cc79a)}
 .miniPet .mp-fall,.miniPet .mp-basket{position:absolute;width:clamp(35px,11cqw,62px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
 .miniPet .mp-basket{width:24%;aspect-ratio:1.5;bottom:0;transform:translateX(-50%)}
 .miniPet .mp-gold svg{filter:hue-rotate(65deg) saturate(1.6) brightness(1.27) drop-shadow(0 0 6px white)}
-.miniPet .mp-pattern{display:flex;align-self:center;align-items:center;gap:8px;background:#fff9;padding:7px 14px;border-radius:50px}
-.miniPet .mp-pattern span{width:clamp(34px,6vh,56px);aspect-ratio:1;border-radius:50%}
-.miniPet .mp-pattern span.past{opacity:.3}
+.miniPet .mp-pattern{display:flex;align-self:center;align-items:center;gap:4px;background:#fff9;padding:7px 9px;border-radius:50px}
+.miniPet .mp-pattern span{width:min(8.6vw,7vh,48px);aspect-ratio:1;border-radius:50%;background:#ffffff73;display:grid;place-items:center;transition:opacity .2s}
+.miniPet .mp-pattern span.past{background:#bbffe8}.miniPet .mp-pattern span svg{width:90%;height:90%}.miniPet .mp-pool button:disabled{opacity:.64}.miniPet .mp-lifes{font-size:16px;color:#dd396e;font-weight:900;white-space:nowrap}
 .miniPet .mp-pattern span.next{background:white;box-shadow:0 0 0 3px #ec588a}
 .miniPet .mp-pool button{border-radius:50%;background:radial-gradient(ellipse 14% 8% at 32% 16%,white 50%,transparent 74%),radial-gradient(circle at 50% 42%,#fff9 30%,#9ad7ff77 51%,#9ee7fb 64%,#f8ddff 70%);border:2px solid #fffd;box-shadow:0 6px 12px #7064a92a,inset 0 -5px 10px #fff9;animation:mp-float 2s ease-in-out infinite alternate}
 .miniPet .mp-pool button:nth-child(2n){animation-delay:-1.1s}
@@ -107,12 +107,15 @@ const basket='<svg viewBox="0 0 120 80"><path d="M20 42Q60 -34 100 42" stroke="#
 export function startGame(key,host,api){
   const [name,logo,help,limit]=games[key];
   const previous=host.style.background;
+  let lives=3
+  const sequence=key==='bubble',risk=key==='berry'||key==='catch'
+  const bomb='<svg viewBox="0 0 60 60"><path d="M32 22Q29 4 47 10" fill="none" stroke="#502f45" stroke-width="5"/><circle cx="48" cy="10" r="8" fill="#ffb134" stroke="#ff545b" stroke-width="4"/><circle cx="28" cy="35" r="21" fill="#382b4f" stroke="#ff5679" stroke-width="4"/><path d="M28 23V36M28 44V45" stroke="white" stroke-width="6" stroke-linecap="round"/></svg>'
   let level=api.level,store,best,pairs
   function refresh(){
-    store='kucuk-mimi.score.'+key+'.'+level
+    store='kucuk-mimi.score.'+(sequence||risk?'new.':'')+key+'.'+level
     pairs=[3,5,6,8,10][level-1]
     best=null
-    try{const val=localStorage.getItem(store);if(val!==null)best=Number(val);if(key!=='cards')for(let i=2;i<=5;i++){const v=localStorage.getItem(store.slice(0,-1)+i);if(+v>+best)best=+v}}catch{}
+    try{const val=localStorage.getItem(store);if(val!==null)best=Number(val);if(key!=='cards'&&!sequence)for(let i=2;i<=5;i++){const v=localStorage.getItem(store.slice(0,-1)+i);if(+v>+best)best=+v}}catch{}
   }
   refresh()
   host.innerHTML='<style>'+css+'</style><div class="miniPet"></div>';
@@ -127,18 +130,19 @@ export function startGame(key,host,api){
   function stop(){cancelAnimationFrame(frame);control?.abort()}
   function box(done){
     stop();
-    const next=done&&memory?api.advance(level):level
+    const next=done&&(memory||sequence&&lives>0)?api.advance(level):level
     const record=done && (best===null || (memory? points<best:points>best));
     if(record){
       best=points;
       try{localStorage.setItem(store, String(best))}catch{}
     }
-    if(key==='rhythm')api.act('idle');if(done)api.sound('win');
-    const headline=done?(memory?'Hepsini buldun!':points===0?'Bir tur daha?':record?'Yeni rekor!':'Harika!'):name;
+    if(key==='rhythm')api.act('idle');if(done)api.sound(lives?'win':'miss');
+    const headline=done?(!lives?'Canların bitti':sequence?'Zincir tamamlandı!':memory?'Hepsini buldun!':points===0?'Bir tur daha?':record?'Yeni rekor!':'Harika!'):name;
     root.innerHTML=close+'<div class="mp-box"><div style="width:min(12vh,98px);aspect-ratio:1">'+icon(done?'star':logo)+'</div><h2>'+headline+'</h2><p>'+(done?name+' · '+format(points):help)+'</p>'+(best===null?'':'<b>En iyi skor · '+format(best)+'</b>')+'<button class="mp-start">'+(done?'Tekrar oyna':'Başla')+'</button>'+(done?'<button class="mp-back">Oyunlara dön</button>':'')+'</div>';
     const preview=document.createElement('canvas');
     preview.width=540;preview.height=306;preview.className='mp-intro';
     get('.mp-box').firstElementChild.replaceWith(preview);
+    if(sequence)preview.insertAdjacentHTML("afterend",'<strong class="lv">Seviye '+level+' / 6 · '+(level+2)+' balon</strong>')
     if(memory)preview.insertAdjacentHTML('afterend','<strong class="lv">Seviye '+level+' / 5'+(memory?' · '+pairs*2+' kart':'')+'</strong>')
     if(done&&next>level)get('.mp-start').textContent='Seviye '+next+' →'+(memory?'  ·  '+[6,10,12,16,20][next-1]+' kart':'')
     let before=0
@@ -177,10 +181,11 @@ export function startGame(key,host,api){
   function play(){
     stop();
     api.sound('tap');
-    points=time=0;control=new AbortController();
+    lives=3;points=time=0;control=new AbortController();
     root.innerHTML='<div class="mp-main"><div class="mp-row"><div class="mp-pill">'+icon(logo)+'<span>0</span></div><div class="mp-pill mp-clock"></div>'+close+'</div><div class="mp-area"></div></div>';
     hud=get('.mp-pill span');clock=get('.mp-clock');field=get('.mp-area');
-    if(memory)clock.insertAdjacentHTML('beforebegin','<strong class="lv">Sv. '+level+'</strong>')
+    if(risk)clock.insertAdjacentHTML("beforebegin",'<b class="mp-lifes">♥ 3</b>')
+    if(memory||sequence)clock.insertAdjacentHTML('beforebegin','<strong class="lv">Sv. '+level+'</strong>')
     get('.mp-close').onclick=api.exit;
     update={berry,cards,catch:catchHearts,rhythm,bubble}[key]();
     let then=performance.now();
@@ -188,7 +193,7 @@ export function startGame(key,host,api){
       const dt=document.hidden?0:Math.max(0,Math.min((now-then)/1000,.18));
       time+=dt;then=now;
       if(limit)clock.textContent=Math.max(0,Math.ceil(limit-time))+' sn';
-      if((limit && time>=limit)||update(dt)){box(true);return}
+      if((limit && time>=limit)||update(dt)||risk&&!lives){box(true);return}
       frame=requestAnimationFrame(tick);
     }
     tick(then);
@@ -212,12 +217,12 @@ export function startGame(key,host,api){
       x=Math.max(12,Math.min(88,x+dir*dt*98));
       bin.style.left=x+'%';
       if(time>=next && time<limit-2){
-        const left=8+Math.random()*84,gold=++count%5===0;
+        const left=8+Math.random()*84,danger=++count%5===4,gold=count%5===0;
         const node=document.createElement('div');
         node.className='mp-fall'+(gold?' mp-gold':'');
-        node.innerHTML=icon('heart');node.style.left=left+'%';
+        node.innerHTML=danger?bomb:icon('heart');node.style.left=left+'%';
         field.append(node);
-        hearts.push({node,left,gold,y:-7,speed:32+time*1.13+5*(level-1)});
+        hearts.push({node,left,gold,danger,y:-7,speed:32+time*1.13+5*(level-1)});
         next=time+Math.max(.34,.85-time*.015-(level-1)*.068);
       }
       const line=100-58*bin.offsetHeight/field.clientHeight;
@@ -226,7 +231,7 @@ export function startGame(key,host,api){
         h.node.style.top=h.y+'%';
         if(h.y<line-3)return true;
         if(h.y<line+8 && Math.abs(x-h.left)<14){
-          add(h.gold?2:1,h.left,line);
+          if(h.danger){get('.mp-lifes').textContent='♥ '+(--lives);add(-1,h.left,line,'−1 ♥')}else add(h.gold?2:1,h.left,line);
         }else if(h.y<115)return true;
         h.node.remove();return false;
       });
@@ -234,20 +239,21 @@ export function startGame(key,host,api){
   }
   function berry(){
     const plants=buttons('mp-grid mp-garden',9);
-    let next=0;
+    let next=0,spawn=0;
     function clear(el){el.className='';el.innerHTML='';el.ariaLabel='Boş yuva'}
     plants.forEach(el=>{
       clear(el);
       el.onclick=()=>{
         if(!el.className)return;
-        add(el.className==='ripe'?1:-1,...coords(el));
+        if(el.className==='bomb'){get('.mp-lifes').textContent='♥ '+(--lives);add(-1,...coords(el),'−1 ♥')}
+        else add(el.className==='ripe'?1:-1,...coords(el));
         clear(el);
       };
     });
     return ()=>{
       if(time>=next){
         const el=shuffle(plants.filter(b=>!b.className))[0];
-        if(el){
+        if(el&&++spawn%6===4){el.className='bomb';el.born=time;el.innerHTML=bomb;el.ariaLabel='Bomba'}else if(el){
           el.ariaLabel='Yeşil çilek';
           el.innerHTML=icon('eat');el.className='bud';el.born=time;
         }
@@ -256,6 +262,7 @@ export function startGame(key,host,api){
       plants.forEach(el=>{
         if(!el.className)return;
         const age=time-el.born;
+        if(el.className==='bomb'){if(age>1.5)clear(el);return}
         if(age>2.5-time*.033-.136*(level-1))clear(el);
         else if(age>.57 && el.className!=='ripe'){el.className='ripe';el.ariaLabel='Olgun çilek'}
       });
@@ -298,35 +305,55 @@ export function startGame(key,host,api){
       return matched===pairs && time>unlock+.58;
     };
   }
-  function bubble(){
-    const pattern=document.createElement('div');pattern.className='mp-pattern';
-    field.before(pattern);
-    const pool=buttons('mp-grid mp-pool',9);
-    const symbols=faces.slice(0,level>=3?6:5);
-    let chain,index,steps;
-    function roll(){
-      index=0;
-      const count=Math.min(symbols.length,3+Math.floor(level/2)+Math.floor(time/12))
-      chain=shuffle([...symbols]).slice(0,count);
-      pattern.innerHTML=chain.map(s=>'<span data-face="'+s+'">'+icon(s)+'</span>').join('');
-      steps=pattern.children;steps[0].className='next';
+function bubble(){
+    const pattern=document.createElement('div'),status=document.createElement('div')
+    pattern.className='mp-pattern';status.style.cssText='text-align:center;font-weight:900;font-size:16px'
+    field.before(status,pattern)
+    const pool=buttons('mp-grid mp-pool',9),symbols=faces.slice(0,level>=3?6:5)
+    const labels=['Kalp','Çilek','Nota','Top','Yıldız','Hediye']
+    let chain,index,start,mode,round=1,until,hidden
+    function roll(retry=false){
+      mode='watch';index=hidden=0;start=time
+      if(!retry){
+        chain=[]
+        while(chain.length<level+2)chain.push(shuffle(symbols.filter(s=>s!==chain.at(-1)))[0])
+        const layout=shuffle([...symbols,...symbols.slice(0,9-symbols.length)])
+        pool.forEach((el,i)=>{el.dataset.face=layout[i];el.ariaLabel=labels[faces.indexOf(layout[i])];el.innerHTML=icon(layout[i])})
+      }
+      pattern.innerHTML=chain.map(s=>'<span>'+icon(s)+'</span>').join('')
+      status.textContent=round+'/2  •  Sırayı aklında tut'
+      clock.textContent='♥ '+lives
+      pool.forEach(el=>el.disabled=true)
     }
-    function set(el,s){el.dataset.face=s;el.ariaLabel=({heart:'Kalp',eat:'Çilek',toy:'Top',dance:'Nota',star:'Yıldız',gifts:'Hediye'})[s];el.innerHTML=icon(s)}
-    roll();
-    const layout=shuffle([...symbols,...symbols.slice(0,9-symbols.length)]);
-    pool.forEach((el,i)=>{
-      set(el,layout[i]);
-      el.onclick=()=>{
-        if(el.dataset.face!==chain[index]){add(-1,...coords(el));return}
-        steps[index++].className='past';
-        add(index===chain.length?4:1,...coords(el));
-        const other=shuffle(pool.filter(b=>b.dataset.face!==el.dataset.face))[0];
-        const old=el.dataset.face; set(el,other.dataset.face); set(other,old);
-        if(index===chain.length)roll();else steps[index].className='next';
-      };
-    });
-    return ()=>false;
+    roll()
+    pool.forEach(el=>el.onclick=()=>{
+      if(mode!=='play')return
+      if(el.dataset.face!==chain[index]){
+        lives--;clock.textContent='♥ '+lives;mode='retry';until=time+.86
+        status.textContent=lives?'Bir daha izle':'Canın kalmadı'
+        api.sound('miss');pattern.children[index].textContent='×';return
+      }
+      const node=pattern.children[index]
+      node.innerHTML=icon(chain[index++]);node.style.opacity=1;node.className='past'
+      api.tone(380+index*64,.12,'sine',610+index*64)
+      if(index===chain.length){
+        add(chain.length+lives,...coords(el));mode='won';until=time+.75;status.textContent='Tam isabet!'
+      }else pattern.children[index].className='next'
+    })
+    return ()=>{
+      if(mode==='watch'){
+        const n=Math.min(chain.length,Math.max(0,1+Math.floor((time-start-1.8)/.36)))
+        while(hidden<n){const node=pattern.children[hidden++];node.innerHTML='';node.style.opacity=.65}
+        if(hidden===chain.length){
+          status.textContent=round+'/2  •  Şimdi sırayla patlat'
+          mode='play';pattern.children[0].className='next';pool.forEach(el=>el.disabled=false)
+          api.tone(672,.15)
+        }
+      }else if(time>=until&&mode==='retry'){if(!lives)return true;roll(true)}
+      else if(time>=until&&mode==='won'){if(round===2)return true;round++;roll()}
+    }
   }
+
   function rhythm(){
     const pads=buttons('mp-pads',4);
     const names=['Sol','Yukarı','Aşağı','Sağ'];

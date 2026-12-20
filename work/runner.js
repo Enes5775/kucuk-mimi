@@ -41,7 +41,7 @@ export function runner(g){
  }
  g.hint('← → Şerit değiştir   •   ↑ Zıpla   •   ↓ Kay')
  function update(dt){
-   const speed=11+10*(1-Math.exp(-g.t/60))
+   const speed=10.5+15*(1-Math.exp(-dist/860))
    dist+=speed*dt
    if(dist>=points+10){points+=10;g.add(1,180,56)}
    blink=max(0,blink-dt);magnet=max(0,magnet-dt)
@@ -165,11 +165,15 @@ export function runner(g){
    local(a,b-height-(jump||slide?0:5*abs(stride)),1,()=>{
      if(blink&&sin(blink*22)>0)c.globalAlpha=.48
      if(magnet)circle(0,-35,47,'#fff59466',cream,2)
+     if(jump){
+       const t=1-jump/.8,fold=sin(t*Math.PI)
+       c.translate(0,-38);c.rotate(2*Math.PI*t*t*(3-2*t));c.scale(1+.06*fold,1-.2*fold);c.translate(0,38)
+     }
      if(slide)c.scale(1.12,.51)
      c.rotate((lane-x)*.18+stride*.05)
      for(let i of [-1,1]){
-       ellipse(i*10,-6-(jump?8:6+6*stride*i),8,8,ink)
-       ellipse(i*(jump?25:18),-24+8*stride*i,7,10,ink,i*.44)
+       ellipse(i*10,-6-(jump?15:6+6*stride*i),8,8,ink)
+       ellipse(i*(jump?17:18),-24+8*stride*i,7,10,ink,i*.44)
      }
      ellipse(0,-24,18,20,'#ae8b82',0,ink,2)
      local(0,-15,1,()=>{

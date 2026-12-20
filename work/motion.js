@@ -2,13 +2,13 @@ import {runner} from './runner'
 import {hills} from './hills'
 // Each round lives in its own closure; all distances are in 360 × 480 playfield units.
 export const help={
-  1:'Sepeti sağa sola sürükle. Yağmur hızlanırken dikenlerden kaç, üst üste beş meyve yakala!',
+  1:'Sepeti sürükle veya yön tuşlarıyla taşı. Bomba yakalamak ya da dört meyve kaçırmak bir can götürür!',
   2:'Rakun kendi zıplar, sen sağa sola sürükle. Yükseldikçe bulutlar daralır, mor bulutlar hareket eder!',
   3:'Sağa sola kayarak mor taşları topla. Düşüş hızlandıkça geçitler daralır!',
   4:'Sıradaki yaprağın yönüne dokun veya okları kullan. Halka dolmadan zıpla. Üst üste beş doğru adımda nilüfer bonusu kazan!',
   5:'Basılı tutunca yüksel, bırakınca alçal. Kristallerin arası daralmadan yıldızları hedefle.',
   6:'Bulutunu her yöne sürükleyerek uçurtmaları yakala. Gri bulutlar ilerledikçe çiftler hâlinde gelir!',
-  7:'Dokunarak konileri aş, ikinci kez dokunarak daha yükseğe zıpla. Kaykay gittikçe hızlanır!',
+  7:'Konilerin üstünden zıpla, tabelaların altından eğilerek geç. Ekran düğmelerini veya yukarı ve aşağı oklarını kullan!',
   8:'Sağa sola kaydır, yukarı zıpla, aşağı kay! Kütükleri aş, dalların altından geç ve kalpleri topla. Yön tuşları da çalışır.',
   9:'Altın topla, garajda parçaları geliştir. Havada gaz burnu kaldırır, fren indirir. Roketi yokuşta kullan ve tekerlerinin üstüne in!',
   10:'Dokunarak tavanla yer değiştir. Direkler sıklaşırken kurabiyeleri takip et!'
@@ -89,29 +89,41 @@ export function motion(id,g){
   }
   function rain(){
     const p=control(),drops=[]
-    let next=.25,count=0,combo=0,pop=0,tilt=0
-    let lost=0;g.hint('5 meyve üst üste +5 • 4 kaçırırsan bir can gider')
+    let next=.25,count=0,combo=0,pop=0,tilt=0,bombAt=5,lane=180,flash=0
+    let lost=0;g.hint('Bombadan kaç!   •   5 meyve üst üste +5')
     function move(x){p.target(x)}
     return {move,down:move,key:p.key,
       update(d){
         const old=p.x;p.update(d,630);tilt+=(clamp((p.x-old)*.02,-.14,.14)-tilt)*min(1,d*15)
-        pop=max(0,pop-d)
+        pop=max(0,pop-d);flash=max(0,flash-d)
         if(g.t>=next){
-          const bad=++count%5===0
+          const bad=++count===bombAt
           const pace=progress()
-          drops.push({x:range(24,336),y:-21,kind:bad?'thorn':count%3?'berry':count%2?'orange':'apple',v:155+pace*130.5+range(-7,13),a:range(-1,1)})
-          next=g.t+max(.32-.025*progress(),.69-pace*.405)
+          // Keep consecutive fruit reachable by keyboard even at top speed.
+          let x
+          if(bad){
+            bombAt+=Math.floor(range(5,9))
+            x=clamp(lane+range(-42,42),26,334)
+            g.tone(201,.21,'triangle',103)
+          }else{
+            x=lane=range(max(24,lane-142),min(336,lane+142))
+          }
+          drops.push({x,y:-21,kind:bad?'bomb':count%3?'berry':count%2?'orange':'apple',v:155+pace*130.5,a:range(-1,1)})
+          next=g.t+max(.37,.73-pace*.335)+(bad||count+1===bombAt?.14:0)
         }
         for(let i=drops.length-1;i>=0;i--){
           const b=drops[i];b.y+=b.v*d
           const caught=abs(b.x-p.x)<49&&b.y>389&&b.y<425
           if(caught||b.y>505){
-            if(caught&&b.kind==='thorn'){miss(p.x,403);combo=0}
+            if(caught&&b.kind==='bomb'){
+              flash=.28;combo=0;miss(p.x,403)
+              g.burst(b.x,410,'#ffbb54');g.tone(117,.25,'triangle',42)
+            }
             else if(caught){
               combo++;pop=.23
               score(combo===5?6:1,p.x,379,415+combo*60,combo===5)
               if(combo===5)combo=0
-            }else if(b.kind!=='thorn'){combo=0;if(++lost===4){miss(p.x,399);lost=0}g.hint('Kaçan meyve  '+lost+' / 4 • Dördüncüde bir can gider')}
+            }else if(b.kind!=='bomb'){combo=0;if(++lost===4){miss(p.x,399);lost=0}g.hint('Kaçan meyve  '+lost+' / 4 • Dördüncüde bir can gider')}
             drops.splice(i,1)
           }
         }
@@ -130,9 +142,22 @@ export function motion(id,g){
           g.item('heart',0,6,28)
         })
         for(const b of drops){
-          if(b.kind==='thorn')thorn(b.x,b.y,19)
+          if(b.kind==='bomb'){
+            const pulse=sin(g.t*17)
+            g.circle(b.x,407,19+pulse*2,'#ff5a6733','#ef405a',2);g.text('!',b.x,407,19,'#e43552')
+            placed(b.x,b.y,.24*sin(g.t*5),()=>{
+              g.circle(0,0,23+pulse*2,'#ff5b643e')
+              path([0,-15,1,-24,8,-29,14,-26],'#663b3e',4)
+              g.round(-7,-21,14,8,2,'#33273c')
+              g.circle(14,-26,6+2*pulse,'#ff8f40');g.circle(14,-26,3,'#ffed7a')
+              g.circle(0,0,17,'#322b46',white,2)
+              oval(-8,-9,4,2,'#93869e',null,0,-.63)
+              g.text('!',1,2,23,'#ff8b73')
+            })
+          }
           else g.item(b.kind,b.x,b.y,36,b.a*sin(g.t*3)*.5)
         }
+        if(flash)g.circle(p.x,402,65-flash*140,'#ffe08044','#ffac3d',flash*25)
       }}
   }
   function climb(){
@@ -253,7 +278,7 @@ export function motion(id,g){
         })
       }}
   }
-function pond(){
+  function pond(){
     let count=0,chain=0,wait=0,jump=0,span=.29,queued=0,ripple=0,began=false
     const rows=[0],x=i=>180+64*i
     meter=()=>1-exp(-count/21)
@@ -278,7 +303,10 @@ function pond(){
       g.tone(308+chain%5*59,.14,'triangle',646)
     }
     return {
-      down(a,b){go(!jump&&abs(b-306)<29&&abs(a-x(rows[1]))<36?rows[1]-rows[0]:a<180?-1:1)},
+      down(a,b){
+        const n=jump?2:1,py=306-(jump?jump/span*73:0)
+        go(abs(b-py)<32&&abs(a-x(rows[n]))<38?rows[n]-rows[n-1]:a<180?-1:1)
+      },
       key(k,b){if(b&&['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(k))go(k==='ArrowLeft'||k==='KeyA'?-1:1)},
       update(d){
         ripple=max(0,ripple-d)
@@ -299,12 +327,27 @@ function pond(){
       draw(){
         const t=jump?1-jump/span:0,flow=(count+t)*73
         const lake=c.createLinearGradient(0,0,0,480)
+        const dusk=(1-cos(flow/700))*.5
         lake.addColorStop(0,'#31699c');lake.addColorStop(.63,'#26b6bf');lake.addColorStop(1,'#89ead4')
         c.fillStyle=lake;c.fillRect(0,0,360,480)
+        c.save()
+        c.globalAlpha=dusk;c.fillStyle=g.grad(0,480,'#342758','#386aa6','#61b6b6');c.fillRect(0,0,360,480)
+        c.globalAlpha=.48
+        for(let i=0;i<3;i++){
+          const dir=i===1?-1:1,p=(g.t*(24+i*8)+i*197)%460-50
+          placed(dir===1?p:360-p,(140*i+74+flow*.51+12*sin(g.t+i))%530-27,.2*cos(g.t+i),()=>{
+            c.scale(dir,1);g.item('fish',0,0,31+i*6,.06*sin(g.t*5))
+          })
+        }
+        c.restore()
         for(let i=0;i<38;i++){
           const a=i*127%357+sin(g.t+i)*6,b=(i*73+flow*.44)%500
           oval(a,b,8+sin(g.t+i)*4,1.4,'#e9ffff55')
           if(i%7===0)oval(a+10,b+6,2,2,'#e9ffff98')
+          if(i%3===0){
+            const glow=1+sin(g.t*3+i)
+            g.circle(a,b,3+glow*3,'#ffeba725');g.circle(a,b,1+glow*.65,'#fff9ba')
+          }
         }
         for(let i=0;i<14;i++){
           const a=i%2?358:2,b=(i*109+flow*.88)%570-45
@@ -315,15 +358,25 @@ function pond(){
         for(let j=7;j>=0;j--){
           const a=x(rows[j]),b=379-(j-t)*73+sin(g.t*2+j+count)*2
           if(b< -30)continue
-          if(!j&&ripple)oval(a,b,60-ripple*56,29-ripple*24,'#fff1','#fff9',2)
+          if(!j&&ripple){
+            oval(a,b,60-ripple*56,29-ripple*24,'#fff1','#fff9',2)
+            for(let i=0;i<7;i++){
+              const f=max(0,1-ripple/.45)
+              oval(a+cos(i*tau/7)*(28+f*36),b+sin(i*tau/7)*18-sin(f*PI)*26,2,3.6,'#c6ffff')
+            }
+          }
           const active=j===1
+          if(active){
+            const p=sin(g.t*6)
+            oval(a,b,38+p*2,22+p*2,'#fff8a634','#ffefaaaf',1.5)
+          }
           oval(a,b+6,33,18,'#074f677e')
           oval(a,b+2,33,18,'#36886c')
           oval(a,b,33,17,active?'#b0ef69':'#78d992',active?'#fff4bc':'#53ac78',active?3:1)
           for(let k=0;k<6;k++)path([a,b,a+27*cos(k*tau/6),b+13*sin(k*tau/6)],'#3b92574f',1.5)
           path([a,b,a+34,b-8,a+35,b+1],null,0,'#268b96')
           path([a-24,b-7,a-14,b-12,a-5,b-13],'#e0ffab',3)
-          if(j>0&&(chain+j)%5===0)g.item('flower',a,b-14,31)
+          if(j>0&&(chain+j)%5===0)g.item('flower',a,b-15+2*sin(g.t*4),35,.12*sin(g.t*3))
           else if(active)g.circle(a,b-3,4,'#fffbd2')
         }
         const a=x(rows[0])+(x(rows[1])-x(rows[0]))*t
@@ -331,8 +384,16 @@ function pond(){
           c.beginPath();c.arc(a,354,34,-PI/2,-PI/2+wait*tau)
           c.strokeStyle=wait>.72?pink:white;c.lineWidth=4;c.stroke()
         }
-        hero(a,354-sin(t*PI)*48,53,sin(t*PI)*.22*(rows[1]-rows[0]))
-        for(const side of [-1,1])arrow(180+122*side,443,side)
+        const loft=sin(t*PI)
+        oval(a,378,21-loft*9,7-loft*4,'#124e5060')
+        hero(a,354-loft*48+hurt*27,53+loft*5,loft*.22*(rows[1]-rows[0]))
+        for(const side of [-1,1])arrow(180+122*side,443,side,jump>0&&rows[1]-rows[0]===side)
+        g.round(217,9,134,29,14,'#fffcf4df')
+        for(let i=0;i<5;i++){
+          const u=234+i*25
+          if(i<chain%5||chain&&chain%5===0&&ripple)g.item('flower',u,23,21)
+          else g.circle(u,23,6,'#c0d9d6')
+        }
         g.round(120,426,120,34,17,'#fffcf4ef');g.text(count+' adım',180,443,16,ink)
       }}
   }
@@ -441,58 +502,110 @@ function pond(){
       }}
   }
   function skate(){
-    let dist=0,y=366,vy=0,jumps=0,next=0,combo=0
-    const cones=[],stars=[]
-    g.hint('İki kez dokun, çift zıpla!')
+    let dist=0,z=0,vy=0,next=.15,duck=0,pose=0,pressed=false,held=false,combo=0,count=0,kick=0
+    const gates=[],stars=[]
+    g.hint('↓ Eğil  •  ↑ veya boşluk ile zıpla')
     function jump(){
-      if(jumps>=2)return
-      vy=jumps?-405:-526;jumps++
-      g.tone(255*jumps,.23,'sine',647+jumps*164)
+      duck=0;pressed=false;held=false
+      if(z>0)return
+      vy=527;z=.1
+      g.tone(345,.21,'sine',782)
     }
-    return {down:jump,key(k,b){if(b&&['Space','ArrowUp'].includes(k))jump()},
+    function crouch(){
+      duck=.74
+      if(z>0)vy=min(vy,-570)
+      g.tone(330,.105,'triangle',140)
+    }
+    function spawn(){
+      count++
+      const low=count===1||count>2&&(count%5===0||Math.random()<.49)
+      const pair=low&&count>4&&Math.random()<.45
+      const w=pair?36:low?15:23
+      gates.push({x:407,w,low,pair})
+      for(let j=-1;j<=1;j++)stars.push({x:407+j*38,y:low?252+abs(j)*24:374})
+      next=g.t+range(1.51,1.84)-progress()*.38+(pair?.16:0)
+    }
+    return {
+      down(x,y){if(y>=407&&x<180){pressed=true;crouch()}else jump()},
+      up(){pressed=false},
+      key(k,b){
+        if(b&&['Space','ArrowUp','KeyW'].includes(k))jump()
+        if(k==='ArrowDown'||k==='KeyS'){held=b;if(b)crouch()}
+      },
       update(d){
-        const pace=progress(),speed=172+110.7*pace;dist+=d*speed;vy+=1230*d;y+=vy*d
-        if(y>=366){y=366;vy=0;jumps=0}
-        if(g.t>=next){
-          const pair=++combo%3===0
-          cones.push({x:411})
-          if(pair)cones.push({x:463})
-          for(let j=0;j<3;j++)stars.push({x:375+j*38,y:(pair?190:260)+abs(1-j)*26})
-          next=g.t+range(1.48,1.88)+(pair?.39:0)-pace*.27
+        const speed=173+123*progress()
+        dist+=d*speed;kick=max(0,kick-d)
+        duck=max(0,duck-d)
+        pose=clamp(pose+(duck||pressed||held?14:-14)*d,0,1)
+        vy-=1300*d;z+=d*vy
+        if(z<=0){if(vy< -320)kick=.14;z=vy=0}
+        if(g.t>=next)spawn()
+        for(const gate of gates){
+          gate.x-=speed*d
+          const reach=gate.w+17
+          if(!gate.used&&abs(gate.x-87)<reach&&(gate.low?z<37:pose<.54||z>6)){
+            gate.used=true;combo=0;miss(87,362)
+          }else if(!gate.used&&gate.x<87-reach){
+            gate.used=true;combo++;score(combo%5?2:7,87,307,373+combo%5*40,combo%5===0)
+          }
         }
-        for(let a of cones){
-          a.x-=speed*d
-          if(!a.used&&abs(a.x-87)<32&&y>321){a.used=true;miss(a.x,364)}
-          if(!a.used&&a.x<54){a.used=true;score(1,88,330,335)}
+        for(const star of stars){
+          star.x-=speed*d
+          if(!star.used&&hypot(star.x-87,star.y-(354-z+pose*20))<30){
+            star.used=true;score(1,star.x,star.y-16,658,true)
+          }
         }
-        for(let a of stars){
-          a.x-=speed*d
-          if(!a.used&&hypot(a.x-87,a.y-y)<37){a.used=true;score(2,87,y,696,true)}
-        }
-        if(cones[0]?.x< -40)cones.shift()
+        if(gates[0]?.x< -60)gates.shift()
         if(stars[0]?.x< -40)stars.shift()
       },
       draw(){
         g.sky('sunset')
-        for(let j=0;j<9;j++){
-          const x=420-(j*60+dist*.28)%540,h=67+(j*43)%101
-          g.round(x,400-h,56,h,5,'#b47da5')
-          for(let b=0;b<3;b++)g.round(x+8+b*15,416-h,9,16,2,'#ffdfa6')
+        for(const far of [true,false]){
+          const w=far?43:63
+          for(let j=0;j<11;j++){
+            const x=425-(j*w+dist*(far?.12:.31))%(11*w),h=61+(j*43)%103+(far?92:15)
+            g.round(x,385-h,w-3,h,5,far?'#b388b5':'#866195')
+            for(let b=0;b<3;b++)for(let l=0;l<3;l++)if((b+l+j)%3)
+              g.round(x+6+b*w*.29,400-h+l*26,w*.15,13,2,far?'#ffd1b8':'#ffe69e')
+          }
         }
-        g.round(-5,399,375,91,2,'#76648e');path([0,401,360,401],white,4)
-        for(let i=0;i<6;i++)g.round(380-(i*95+dist)%570,439,59,6,3,gold)
-        for(let a of cones){
-          path([a.x-17,395,a.x,353,a.x+17,395],'#ac4a39',2,'#ff7841')
-          path([a.x-8,379,a.x+8,379],white,7);g.round(a.x-21,392,42,7,3,'#b64d50')
+        g.round(0,350,360,43,0,'#71528c')
+        for(let i=0;i<9;i++)g.round(390-(i*56+dist*.69)%504,357,31,4,2,'#efaff6')
+        g.round(0,385,360,95,0,'#4a3f76')
+        path([0,386,360,386],white,3)
+        for(let i=0;i<10;i++)g.round(400-(i*46+dist)%460,396,32,3,1,'#b390fc')
+        for(let a of gates){
+          if(a.low){
+            for(let dx of a.pair?[-20,20]:[0])placed(a.x+dx,0,0,()=>{
+              path([-16,382,-4,346,4,346,16,382],'#9e3d52',2,'#ff7841')
+              path([-8,365,8,365],white,7)
+              g.round(-19,378,38,7,3,'#c0425b')
+              g.round(-19,377,38,4,2,'#ffad52')
+            })
+          }else{
+            for(let s of [-1,1])path([a.x+s*16,0,a.x+s*16,288],'#56446d',3)
+            g.round(a.x-24,277,48,64,9,'#524272',white,2)
+            for(let y of [291,308])path([a.x-12,y,a.x,y+10,a.x+12,y],mint,6)
+            for(let i=-1;i<2;i++)g.circle(a.x+i*14,332,3,gold)
+          }
         }
-        for(let a of stars)if(!a.used)g.item('star',a.x,a.y,23,g.t*2)
-        oval(87,405,41,7,'#3c25513d')
-        placed(87,y,clamp(vy*.0007,-.28,.26),()=>{
-          for(let s of [-1,1])wheel(s*19,27,7,dist*.1)
-          path([-34,14,-25,19,24,19,36,12],ink,10)
-          path([-34,13,-25,18,24,18,36,11],mint,6)
-          hero(0,-7,56,0,jumps===2?'wow':'happy')
+        for(const s of stars)if(!s.used)g.item('star',s.x,s.y,22,sin(g.t*6+s.x*.05)*.23)
+        oval(87,388,39-z*.16,5,'#27194465')
+        placed(87,375-z,clamp(-vy*.00052,-.24,.22),()=>{
+          for(const s of [-1,1])wheel(s*19,5,6,dist*.14)
+          path([-33,-7,-24,-2,23,-2,34,-8],ink,9)
+          path([-33,-8,-24,-3,23,-3,34,-9],mint,5)
+          c.translate(pose*4,-30+pose*15+kick*14)
+          c.scale(1+.15*pose,1-.49*pose)
+          hero(0,0,56,.17*pose,z>50?'wow':'happy')
         })
+        g.round(240,9,110,29,14,'#fff6edee')
+        g.text(Math.floor(dist/10)+' m',295,24,15)
+        for(const side of [-1,1]){
+          const x=180+side*86,on=side<0?pose>.45:z>1
+          g.round(x-76,410,152,56,20,on?pink:'#fffcf4ed',white,2)
+          g.text(side<0?'↓   Eğil':'↑   Zıpla',x,439,19,on?white:ink)
+        }
       }}
   }
   function roll(){

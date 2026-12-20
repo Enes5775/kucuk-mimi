@@ -1,5 +1,6 @@
+import {art} from './art'
 export const help={
-32:'Kek ve krema renklerini seç. Süsünü seçip pastaya dokun. Bitir ile pastanı resim olarak saklayabilirsin.',
+32:'Kek ve krema renklerini seç. Süsünü ve boyunu seç. Dokun veya sürükleyerek dilediğin kadar süsle. Bitir ile pastanı resim olarak saklayabilirsin.',
 34:'Bir çalgı seç, tuşlara dokun ve kısa bir melodi kaydet. Dinle ile kendi besteni çal.',
 35:'Bir çiçek seçip istediğin yere dokun. Kurdele rengini değiştir ve buketinin resmini al.',
 36:'Bir poz ve çerçeve seç. En sevdiğin anda deklanşöre bas, fotoğrafını indir veya yeniden çek.'
@@ -34,14 +35,60 @@ function flower(x,y,j,size=1,angle=0){
 }
 if(id===32||id===35){
  const cake=id===32,swatches=['#ffe2a0','#ab684d','#ffabbc','#b39ade'],icing=['#ff8eb0','#fff5e2','#764144','#83ded3'],decor=['berry','star','heart','cookie','flower']
+let scale=1,drag=null,layer=null
+ // Bake the decorations into a transparent layer, rebuilt only on undo.
+ function sweet(j,x,y,s,a=0,ctx=g.c,brushes=g){
+   const c=ctx,{item,round,path,circle,ellipse,pet}=brushes
+   c.save();c.translate(x,y);c.rotate(a);c.scale(s,s)
+   if(j<5)item(decor[j],0,0,39)
+   if(j===5){
+     round(-6,-8,12,27,4,'#78cffe',ink,1.5)
+     for(let k=0;k<3;k++)path('M-5 '+(k*7)+'l10 -5',null,white,3)
+     path('M0 -8Q-12 -12 0 -25Q12 -12 0 -8','#ffb337','#ed714a',1.3)
+   }
+   if(j===6){
+     round(-16,-15,32,30,4,'#6e373b',ink,1.4)
+     for(let i=0;i<4;i++)round(-14+i%2*15,-13+Math.floor(i/2)*14,13,12,3,'#ab5f44','#e8aa87',1)
+   }
+   if(j===7){
+     for(let i=0;i<6;i++){c.rotate(Math.PI/3);ellipse(0,-6,8,12,'#fff9f1',.55,'#edc2ad',1)}
+     circle(0,0,6,'#ff7f98')
+   }
+   if(j===8)pet(0,0,42,'wink')
+   if(j===9){for(let i=0;i<9;i++){c.rotate(2.4);round(i*1.56,-4,3.6,9,2,inks[i%8])}}
+   c.restore()
+ }
+ function frosting(){
+   if(!layer){
+     layer=document.createElement('canvas');layer.width=720;layer.height=640
+     const ctx=layer.getContext('2d');ctx.scale(2,2);ctx.lineJoin=ctx.lineCap='round'
+     layer.paint=decorate(ctx)
+     stamps.forEach(layer.paint)
+   }
+   c.drawImage(layer,0,0,360,320)
+ }
+ function decorate(ctx){
+   // Bind the same vector brushes to the export surface.
+   const brushes=art(ctx)
+   return a=>{sweet(a.j,a.x,a.y,a.s,a.a,ctx,brushes)}
+ }
+ function stamp(x,y,first){
+   if(x<60||x>300||y>265||y<96||y<140&&Math.hypot((x-180)/123,(y-140)/43)>1||y>238&&Math.hypot((x-180)/123,(y-238)/28)>1)return false
+   const entry={x,y,j:selected,s:[.55,.9,1.27][scale],a:(Math.random()-.5)*(selected===5?.25:.64)}
+   stamps.push(entry);layer?.paint(entry);flash=.24
+   if(first){note(410+selected*46);g.burst(x,y,inks[selected%8])}
+   g.add(1,180,499);return true
+ }
+
  let stage=cake?0:2
- const instruction=()=>g.hint(stage===0?'Kek hamurunu seç':stage===1?'Kremanı seç':cake?'Bir süs seç, pastanın üstüne dokun':'Çiçek seç, bukete eklemek için dokun')
+ const instruction=()=>g.hint(stage===0?'Kek hamurunu seç':stage===1?'Kremanı seç':cake?'Sürükleyerek süsle • Boyut düğmesine dokun':'Çiçek seç, bukete eklemek için dokun')
  instruction()
  function illustration(){
  c.save();c.beginPath();c.rect(0,0,360,320);c.clip()
  c.fillStyle=grad(0,320,...(cake?['#fbd7da','#ffe9bf']:['#b4efde','#fff0c9']));c.fillRect(0,0,360,320)
  for(let i=0;i<28;i++)circle(i*83%360,i*67%320,4+Math.sin(i+g.t*2),'#fff8')
  if(cake){
+ for(let j=0;j<9;j++){const px=j*42,py=18+17*Math.sin(j*.4);path('M'+px+' '+py+'l18 25 23 -25Z',inks[j%8],white,1.8)}
  round(-10,219,380,116,0,'#d89971')
  for(let x=-40;x<400;x+=35)round(x,219,18,112,0,'#ffdcb7')
  pet(180,66+Math.sin(g.t*2)*2,105,flash?'wink':'happy')
@@ -56,7 +103,9 @@ if(id===32||id===35){
  ellipse(180,137,126,39,cream,0,'#fff7',3)
  for(let j=0;j<17;j++)circle(180+120*Math.cos(j*.37),137+35*Math.sin(j*.37),7,'#fff2e6')
  }else ellipse(180,137,122,38,swatches[style],0,'#ad6b54',2)
- for(let a of stamps)item(decor[a.j],a.x,a.y,39,a.a)
+ round(58,153,244,91,12,(()=>{const shade=c.createLinearGradient(58,0,302,0);shade.addColorStop(0,'#60163940');shade.addColorStop(.38,'#fff2');shade.addColorStop(1,'#65203844');return shade})())
+ for(let k=0;k<17;k++)sweet(7,180+115*Math.cos(k*.37),139+35*Math.sin(k*.37),.48)
+ frosting()
  }else{
  for(let a of stamps){
  c.strokeStyle='#429567';c.lineWidth=5;c.beginPath();c.moveTo(180,239);c.lineTo(a.x,a.y);c.stroke()
@@ -77,6 +126,9 @@ if(id===32||id===35){
  if(stage<2){
  text(stage?'Krema rengi':'Kekin rengi',180,352,19)
  for(let j=0;j<4;j++){const x=j*84+53;btn(x-35,379,70,71,'');circle(x,414,23,(stage?icing:swatches)[j],'#cb8879',1.5);circle(x-8,405,6,'#fff9')}
+ }else if(cake){
+ for(let j=0;j<10;j++){const x=43+(j%5)*68,y=j<5?342:388;btn(x-30,y-20,60,39,'',selected===j);sweet(j,x,y,.82)}
+ btn(7,420,81,44,'Renkler',false,13);btn(94,420,82,44,['Küçük','Orta','Büyük'][scale],true,13);btn(182,420,80,44,'Geri al',false,13);btn(268,420,85,44,'Temizle',false,13)
  }else{
  for(let j=0;j<5;j++){const x=j*69+42;btn(x-29,333,58,58,'',selected===j);if(cake)item(decor[j],x,362,42);else flower(x,362,j,.8)}
  btn(12,411,114,47,cake?'Keki değiştir':'Kurdele',false,13);btn(137,411,97,47,'Geri al');btn(245,411,103,47,'Temizle')
@@ -88,6 +140,17 @@ if(id===32||id===35){
  const val=Math.min(3,Math.max(0,Math.floor((x-11)/84)))
  if(stage===0)style=val;else accent=val
  stage++;instruction();note(270+val*91);return
+ }
+ if(cake){
+   if(y>=416){
+     if(x<91)stage=0
+     else if(x<179)scale=(scale+1)%3
+     else{if(x<265)stamps.pop();else stamps=[];layer=null;g.add(stamps.length-g.score,180,499)}
+     instruction();note(300);return
+   }
+   if(y>=320){selected=Math.min(4,Math.max(0,Math.floor((x-9)/68)))+(y>365?5:0);note(360+selected*48);return}
+   if(stamp(x,y,true))drag={x,y}
+   return
  }
  if(y>=330&&y<401){selected=Math.max(0,Math.min(4,Math.floor((x-7)/69)));note((cake?402:510)+selected*69);instruction();return}
  if(y>406){
@@ -101,6 +164,7 @@ if(id===32||id===35){
  if(stamps.length>=35)stamps.shift()
  stamps.push({x,y,j:selected,a:Math.random()-.5});flash=.36;g.burst(x,y,inks[selected]);g.add(stamps.length-g.score,x,y);note((cake?490:650)+selected*70);instruction()
  },
+ move(x,y){if(cake&&drag&&Math.hypot(x-drag.x,y-drag.y)>[11,19,28][scale]&&stamp(x,y,false))drag={x,y}},up(){drag=null},
  goal(){return stamps.length>=target&&new Set(stamps.map(s=>s.j)).size>=level},
  finish(){if(stage<2||!stamps.length){g.hint(stage<2?'Önce renklerini seç':cake?'Pastana en az bir süs ekle':'Buketine en az bir çiçek ekle');return}
  illustration();shot=capture();g.end(cake?'Pastan hazır!':'Çiçeklerin hazır!')},image:()=>shot}

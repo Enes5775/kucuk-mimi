@@ -30,17 +30,17 @@ export function hills(g){
  let banner='',show=0,mark=270,stars=[],chain=0
  const wheels=[{u:-25,z:9},{u:25,z:9}]
 const shopKey='kucuk-mimi.road.garage.1'
- const parts=['Motor','Şanzıman','Lastikler','Roket']
- const details=['Yokuşta daha fazla güç','Hızlı vites, yüksek son hız','Daha iyi yol tutuşu','Daha uzun itiş süresi']
- const colors=['#f96882','#8673df','#31bfa9','#ff9851']
- const costs=[10,45,90,135,205]
- let wallet=0,levels=[0,0,0,0],garage=true,earned=0,notice='',timer=0,selected=-1
+ const parts=['Motor','Şanzıman','Lastikler','Roket','Depo','Mıknatıs']
+ const details=['Yokuşta daha fazla güç','Hızlı vites, yüksek son hız','Daha iyi yol tutuşu','Daha uzun itiş süresi','Daha uzun menzil','Uzaktaki altınları çek']
+ const colors=['#f96882','#8673df','#31bfa9','#ff9851','#49a3ec','#de64a9']
+ const costs=[10,30,60,90,135]
+ let wallet=0,levels=[0,0,0,0,0,0],garage=true,earned=0,notice='',timer=0,selected=-1
  let gear=1,clutch=0,rpm=0,boost=0,cool=0,flame=0,slip=0
  const pointers=new Map()
  try{
    const saved=JSON.parse(localStorage.getItem(shopKey))
-   if(saved&&Number.isSafeInteger(saved.wallet)&&saved.wallet>=0&&Array.isArray(saved.levels)&&saved.levels.length===4&&saved.levels.every(n=>Number.isInteger(n)&&n>=0&&n<=5)){
-     wallet=saved.wallet;levels=saved.levels
+   if(saved&&Number.isSafeInteger(saved.wallet)&&saved.wallet>=0&&Array.isArray(saved.levels)&&[4,6].includes(saved.levels.length)&&saved.levels.every(n=>Number.isInteger(n)&&n>=0&&n<=5)){
+     wallet=saved.wallet;levels=saved.levels.concat(0,0).slice(0,6)
    }
  }catch{}
  function persist(){
@@ -49,7 +49,7 @@ const shopKey='kucuk-mimi.road.garage.1'
  }
  function award(n){earned+=n;wallet+=n;persist()}
  function buy(i){
-   if(!garage||i<0||i>3)return
+   if(!garage||i<0||i>5)return
    const price=costs[levels[i]]
    selected=i;timer=1.6
    if(!price){notice=parts[i]+' en yüksek seviyede';return}
@@ -98,7 +98,15 @@ const shopKey='kucuk-mimi.road.garage.1'
    }else if(i===2){
      circle(0,0,14,ink);circle(0,0,9,colors[i]);circle(0,0,4,cream)
      for(let k=0;k<6;k++)place(0,0,k*PI/3,()=>round(-1,-13,2,4,1,'#ab9bb9'))
-   }else booster(false)
+   }else if(i===3)booster(false)
+   else if(i===4){
+     round(-10,-14,10,6,2,ink);round(-12,-10,24,24,5,colors[i],ink,2)
+     path('M0 -7Q-13 10 0 10Q13 10 0 -7Z',cream)
+   }else{
+     path('M-9 -11V2A9 9 0 0 0 9 2V-11',null,ink,10)
+     path('M-9 -11V2A9 9 0 0 0 9 2V-11',null,colors[i],6)
+     for(let k of [-9,9])round(k-4,-14,8,7,1,cream,ink,1)
+   }
  }
  function showroom(){
    round(0,0,360,480,0,grad(0,480,'#a8e7fb','#ffedf0','#ffcee1'))
@@ -108,26 +116,26 @@ const shopKey='kucuk-mimi.road.garage.1'
      round(u-27,63,54,62,9,'#8acbe5','#fff',4)
      round(u-2,63,4,62,0,'white');round(u-27,92,54,4,0,'white')
    }
-   round(0,139,360,43,0,'#a68bb8')
-   for(let i=0;i<18;i++)round(i*20,139+i%2*10,20,10,0,'#fff7ff59')
-   ellipse(179,158,109,9,'#5536684f')
+   round(0,101,360,56,0,'#a68bb8')
+   for(let i=0;i<18;i++)round(i*20,101+i%2*10,20,10,0,'#fff7ff59')
+   ellipse(179,118,109,9,'#5536684f')
    round(11,10,123,32,16,cream);text('Mini Garaj',72,27,17,ink)
    round(220,10,128,32,16,ink);coin(240,25,11);text(wallet+' altın',292,27,15,cream)
-   c.save();c.translate(186,116+sin(g.t*3)*1.4);c.scale(1.76,1.76);body();c.restore()
-   round(0,171,360,315,20,'#fff6f4')
-   text(timer>0?notice:record?'En iyi mesafe  •  '+record+' m':'Yolda altın topla, arabanı geliştir',180,189,14,ink)
-   for(let i=0;i<4;i++){
-     const top=205+i*52,l=levels[i],price=costs[l],canBuy=wallet>=price
-     round(10,top,340,48,14,'white',selected===i&&timer?colors[i]:'#f3dce7',1.6)
-     round(16,top+5,39,38,12,colors[i]+'28')
-     place(36,top+24,i===3?-.65:0,()=>badge(i))
-     text(parts[i],63,top+15,15,ink,'left')
-     text(details[i],63,top+34,12,'#785d79','left')
+   c.save();c.translate(186,85+sin(g.t*3)*1.4);c.scale(1.36,1.36);body();c.restore()
+   round(0,130,360,355,20,'#fff6f4')
+   text(timer>0?notice:record?'En iyi mesafe  •  '+record+' m':'Yolda altın topla, arabanı geliştir',180,145,14,ink)
+   for(let i=0;i<6;i++){
+     const top=160+i*42,l=levels[i],price=costs[l],canBuy=wallet>=price
+     round(10,top,340,40,14,'white',selected===i&&timer?colors[i]:'#f3dce7',1.6)
+     round(16,top+3,39,34,12,colors[i]+'28')
+     place(36,top+20,i===3?-.65:0,()=>badge(i))
+     text(parts[i],63,top+12,14,ink,'left')
+     text(details[i],63,top+29,12,'#785d79','left')
      for(let j=0;j<5;j++)round(158+j*13,top+11,10,8,3,j<l?colors[i]:'#eedfea')
-     round(247,top+6,96,36,12,!price?'#ffe6ab':canBuy?'#16a58e':'#f4e6f0')
+     round(247,top+3,96,34,12,!price?'#ffe6ab':canBuy?'#16a58e':'#f4e6f0')
      if(price){
-       coin(263,top+24,9);text(price+'  ↑',304,top+25,16,canBuy?'white':ink)
-     }else text('Tamam',295,top+25,14,ink)
+       coin(263,top+20,9);text(price+'  ↑',304,top+20,16,canBuy?'white':ink)
+     }else text('Tamam',295,top+20,14,ink)
    }
    round(19,420,322,49,17,'#bd376f');round(19,416,322,48,17,pink)
    text('Yola çık   →',180,440,21,'white')
@@ -135,7 +143,7 @@ const shopKey='kucuk-mimi.road.garage.1'
  function down(u,b,id=1){
    if(garage){
      if(b>=416&&b<=469&&u>19&&u<341)launch()
-     else if(u>243&&u<346&&b>=205&&b<413)buy(floor((b-205)/52))
+     else if(u>243&&u<346&&b>=160&&b<412)buy(floor((b-160)/42))
      return
    }
    if(hypot(u-305,b-351)<39){fire();return}
@@ -144,7 +152,7 @@ const shopKey='kucuk-mimi.road.garage.1'
  function key(k,on){
    if(garage){
      if(on&&(k==='Enter'||k==='Space'))launch()
-     else if(on&&/^Digit[1-4]$/.test(k))buy(+k.at(-1)-1)
+     else if(on&&/^Digit[1-6]$/.test(k))buy(+k.at(-1)-1)
      return
    }
    if(on&&(k==='Space'||k==='ShiftLeft'))fire()
@@ -155,7 +163,7 @@ const shopKey='kucuk-mimi.road.garage.1'
  const X=u=>95+u-x,Y=u=>288+u-cam
  const sx=u=>95+(u-x)*zoom,sy=u=>288+(u-cam)*zoom
  function say(str){banner=str;show=1.25}
- g.hint('Fiyata dokunarak geliştir • Klavyede 1–4 ve Enter')
+ g.hint('Fiyata dokunarak geliştir • Klavyede 1–6 ve Enter')
  function finish(reason){
    done=true;g.tone(235,.35,'triangle',81)
    g.end(reason+' · '+floor(best/10)+' m  •  +'+earned+' altın')
@@ -194,7 +202,12 @@ const shopKey='kucuk-mimi.road.garage.1'
      const speed=ux*ny+uy*nx
      const drive=pedal>0?(speed<0?640:power):pedal<0?(speed>8?-700:-295*clamp(1+speed/110,0,1)):0
      const demand=(drive-clamp(speed*2,-24,24))*(u<0?.57:.43)
-     const grip=clamp(demand,-normal*traction,normal*traction)
+     const gripLimit=normal*traction
+     const grip=clamp(demand,-gripLimit,gripLimit)
+     // Compression stops absorb hard landings and damp rebound separately.
+     const stroke=Math.max(0,depth-5)
+     const stopForce=Math.min(900,stroke*stroke*46)
+     ax+=stopForce*nx;ay-=stopForce*ny;torque-=stopForce*(rx*ny+ry*nx)/820
      if(abs(demand-grip)>70&&normal>10)slip=.09
      const fx=normal*nx+grip*ny,fy=-normal*ny+grip*nx
      ax+=fx;ay+=fy;torque+=(rx*fy-(ry+10)*fx)/820
@@ -215,7 +228,7 @@ const shopKey='kucuk-mimi.road.garage.1'
      air=0;rotation=0
    }else{
      air+=dt;rotation+=w*dt
-     torque+=-pedal*12-w*(.85+levels[2]*.25)
+     torque+=-pedal*(w*pedal>0?14:11.7)-w*(.85+levels[2]*.25)
    }
    ground=contact
    v=clamp(v+ax*dt,-155,428+levels[1]*14+max(0,flame)*128);vy=clamp(vy+ay*dt,-430,590)
@@ -234,7 +247,7 @@ const shopKey='kucuk-mimi.road.garage.1'
    zoom+=(1-.25*clamp(abs(v)/345,0,1)-.13*clamp((h(x)-y-50)/120,0,1)-zoom)*dt*4
    spin+=(v+(slip>0?pedal*130:0))*dt/(14+levels[2]*.43);shock=max(0,shock-dt);show=max(0,show-dt)
    if(best>=next){g.add(2,94,sy(y)-69);next+=200}
-   if(tank>0)tank=max(0,tank-dt*(3.1+(pedal?5:1)+d))
+   if(tank>0)tank=max(0,tank-dt*(3.1+(pedal?5:1)+d)/(1+.09*levels[4]))
    if(abs(can-x)<39&&abs(y-14-(h(can)-41))<65){
      tank=min(100,tank+70);say(tank===100?'Depo doldu!':'Yakıt aldın!')
      g.burst(sx(can),sy(h(can)-41),'#58ffbc');g.tone(409,.24,'sine',993)
@@ -254,6 +267,9 @@ const shopKey='kucuk-mimi.road.garage.1'
    }
    for(let i=stars.length-1;i>=0;i--){
      const s=stars[i]
+     if(levels[5]&&hypot(s.x-x,s.y-y+17)<46+levels[5]*15){
+       s.x+=(x-s.x)*dt*12;s.y+=(y-17-s.y)*dt*12
+     }
      if(s.x<x-70){stars.splice(i,1);chain=0}
      else if(abs(s.x-x)<35&&abs(s.y-y+17)<42){
        stars.splice(i,1);chain++;award(chain%5===0?3:1)
@@ -301,9 +317,11 @@ const shopKey='kucuk-mimi.road.garage.1'
      ellipse(px-8,py-50-t*.54,8,4,'#ffffff5a',-.66)
      for(let j=0;j<3;j++)circle(px-9+j*9,py-46+7*sin(j*3.9+i),3.3,'#ffdf83')
    }
+   const roadLine=[]
+   for(let u=-110;u<=575;u+=4)roadLine.push(Y(h(x+u-95)))
    for(const [dy,col] of [[0,'#794357'],[3,'#ae6452'],[7,'#ffd791'],[13,'#efaa70'],[16,'#8dc958'],[22,'#639648'],[25,'#be7054']]){
      c.beginPath();c.moveTo(-110,690)
-     for(let u=-110;u<=575;u+=4)c.lineTo(u,Y(h(x+u-95)+dy))
+     for(let i=0;i<roadLine.length;i++)c.lineTo(i*4-110,roadLine[i]+dy)
      c.lineTo(575,690);c.fillStyle=snow&&dy===3?'#f3fcff':snow&&dy===16?'#a6d4ea':col;c.fill()
    }
    for(let i=floor((x-220)/26);i*26<x+530;i++){

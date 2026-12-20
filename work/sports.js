@@ -1,11 +1,11 @@
 import {fish} from './fish'
 // All physics use game-space units, independent of CSS size or device scale.
 export const help={
-  11:'Uçan meyvelerin üzerinden parmağını ya da fareyi sürükle. Tek hamlede birkaçını kesersen daha çok puan kazanırsın.',
-  12:'Balonlar kaçmadan dokunarak patlat. Yıldızlı balonlar üç puan değerinde!',
-  13:'Mimi’yi sürükle veya oklarla yüzdür. Küçükleri ye, ünlemli balıklardan kaç. Büyüdükçe yeni denizlere açıl!',
-  23:'Kutuyu bırakmak için dokun. Kutuların üst üste gelen kısmı kalır. Üç ıskadan önce olabildiğince yüksel. Tam isabette kutu genişler!',
-  24:'Dokunarak başlat, yastığı kaydırarak topu sektir. Yıldızlar komşu şekerleri de kırar. Üç topun bitmeden hepsini temizle.',
+  11:'Süre sınırı yok. Meyveleri kaydırarak kes, siyah bombalardan kaç. Meyve kaçırmak veya bomba kesmek can götürür. Üç canın bitene kadar devam et!',
+  12:'Balonları kaçmadan patlat, siyah bombalara dokunma! Üç canın var. Yıldızlı balonlar üç puan!',
+  13:'Mimi’yi sürükle veya oklarla yüzdür. Küçükleri ye, ünlemlilerden kaç. İnci beş saniye korur ve küçük balıkları çeker. Büyüyerek yedi denizi keşfet!',
+  23:'Dokun ve hediyeyi bırak. Taşan her parça kesilir. Kulenin yanına üç kez düşürmeden ne kadar yükselebilirsin?',
+  24:'Dokunarak başlat, yastığı kaydırarak topu sektir. Yıldızlar komşu şekerleri de kırar. Her dalgada top biraz daha hızlanır!',
   28:'Sahaya basılı tut ve noktalı çizgiyle nişan al. Hareketli çemberi hedefle, atış için bırak.',
   29:'Kalede boş bir köşeye basılı tut. Rakip kaleci uzaklaştığında bırakarak şut çek.',
   30:'Mimi’yi kendi sahanda sağa sola sürükle. Topun altına girince Mimi sıçrar. Topu rakibin sahasına düşür!',
@@ -46,74 +46,182 @@ export function sports(id,g){
   return ({11:slice,12:party,13:fish,23:tower,24:bricks,28:hoops,29:penalty,30:volley,31:pool})[id](g)
 }
 
+function hazard(g,x,y,r,balloon=false){
+  const c=g.c
+  c.save();c.translate(x,y);c.scale(r/30,r/30)
+  g.path('M0 -27Q-4 -48 12 -39',null,'#593554',4)
+  g.item('star',13,-40,12+4*sin(g.t*21),g.t*8)
+  g.round(-8,-34,16,9,3,'#dd4555')
+  if(balloon)c.scale(1,1.18)
+  g.circle(0,0,31,'#ff5b51','#fff1b5',2)
+  orb(g,0,0,28,'#302137')
+  for(const d of [-1,1])path(c,[-10,10*d,10,-10*d],'#ffcf7a',6)
+  c.restore()
+}
+function chances(g){
+  let lives=3,flash=0
+  return {
+    miss(x,y,bomb=false){
+      if(!lives||(!bomb&&flash>g.t))return
+      flash=g.t+.54
+      g.tone(bomb?140:310,.27,'triangle',62)
+      g.burst(x,clamp(y,23,452),bomb?'#ff9f24':'#fd4269')
+      if(!--lives)g.end('Mimi ile bir tur daha?')
+    },
+    draw(){
+      if(flash>g.t){
+        g.c.fillStyle='rgba(255,69,85,'+(flash-g.t)*.45+')'
+        g.c.fillRect(0,0,360,480)
+      }
+      g.round(124,8,112,33,17,'#ffffffbb')
+      for(let i=0;i<3;i++){
+        g.c.globalAlpha=i<lives?1:.22
+        g.item('heart',147+33*i,24,25)
+      }
+      g.c.globalAlpha=1
+    },
+    get hurt(){return flash>g.t}
+  }
+}
+
 function slice(g){
-  const c=g.c,trail=[],fruit=[],halves=[]
-  let held=false,n=0,next=0,combo=0
-  g.hint('Meyveleri kaydırarak dilimle')
+  const c=g.c,trail=[],fruit=[],halves=[],juice=[],life=chances(g)
+  let finger=null,n=0,next=0,combo=0,last=-1,sliced=0,bombAt=2+Math.floor(rand(0,3))
+  const taste={berry:'#ed4075',melon:'#ff617c',apple:'#ff5349',orange:'#ffb13a',kiwi:'#abe455',plum:'#ba75ee',lemon:'#ffe673'}
+  let double=0,frost=0,serial=0
+  g.hint('Tek çizgiyle birkaç meyveyi birden kes!')
   function swipe(x,y){
-    if(!held)return
-    const prev=trail.at(-1)||{x,y},dx=x-prev.x,dy=y-prev.y
+    if(!finger)return
+    const prev=finger,dx=x-prev.x,dy=y-prev.y,len=dist(dx,dy)
+    if(len<2)return
+    finger={x,y,t:g.t}
+    if(!trail.length)trail.push({...prev,t:g.t})
+    trail.push(finger)
+    // Resolve collisions in gesture order even on sparse touch events.
+    const hit=[]
     for(const f of fruit){
-      if(f.cut)continue
-      const u=clamp(((f.x-prev.x)*dx+(f.y-prev.y)*dy)/(dx*dx+dy*dy||1),0,1)
-      if(dist(f.x-prev.x-u*dx,f.y-prev.y-u*dy)>f.r+4)continue
-      f.cut=true
-      const a=Math.atan2(dy,dx)
-      combo=Math.min(combo+1,5);g.add(combo,f.x,f.y);g.burst(f.x,f.y,f.col)
-      g.tone(230+combo*40,.14,'triangle',840+combo*100)
-      if(combo>=2)g.hint('Tek hamlede '+combo+' meyve!')
-      for(const sign of [-1,1])halves.push({...f,a,sign,vx:f.vx-110*sign*sin(a),vy:f.vy*.45-80+sign*100*cos(a),life:.84})
+      if(f.cut||f.y>496)continue
+      const u=clamp(((f.x-prev.x)*dx+(f.y-prev.y)*dy)/(len*len),0,1)
+      if(dist(f.x-prev.x-u*dx,f.y-prev.y-u*dy)<=f.r*(f.bomb?.92:1.04))hit.push({u,f})
     }
-    trail.push({x,y,t:g.t})
+    for(const {f} of hit.sort((a,b)=>a.u-b.u)){
+      f.cut=true
+      if(f.bomb){combo=0;life.miss(f.x,f.y,true);g.burst(f.x,f.y,'#403349');continue}
+      sliced++
+      const a=Math.atan2(dy,dx)
+      combo=g.t-last<.46?combo+1:1;last=g.t
+      if(f.special==='gold'){double=6;g.burst(f.x,f.y,'#ffdf39')}
+      if(f.special==='ice'){frost=4;g.burst(f.x,f.y,'#8affff')}
+      g.add(Math.min(6,combo)*(double?2:1),f.x,f.y)
+      g.tone(245+Math.min(6,combo)*72,.14,'triangle',875+combo*90)
+      g.tone(465,.065,'sine',150)
+      if(combo>=2)g.hint('Tek hamlede '+combo+' meyve!')
+      for(let i=0;i<17;i++){
+        const d=a+rand(-1,1)+(i%2?Math.PI:0),v=rand(75,360)
+        juice.push({x:f.x,y:f.y,vx:v*cos(d),vy:v*sin(d)-85,col:i%4?f.col:'#fff8a6',r:rand(1.7,5.2),life:rand(.27,.72)})
+      }
+      for(const sign of [-1,1])halves.push({...f,a,sign,vx:f.vx-145*sign*sin(a),vy:f.vy*.32-105+sign*145*cos(a),life:.86})
+    }
+  }
+  function whole(f){
+    if(f.special){
+      const col=f.special==='gold'?'#ffce34':'#56e5ff'
+      g.circle(0,0,f.r+6,col+'55',col,3)
+      orb(g,0,0,f.r,col)
+      if(f.special==='gold')g.text('×2',0,0,20,'#874023')
+      else for(let i=0;i<6;i++){c.rotate(Math.PI/3);g.path('M0 0V-18M-5 -14L0 -9L5 -14',null,'white',3)}
+      return
+    }
+    if(['kiwi','plum','lemon'].includes(f.kind)){
+      c.save();c.rotate(f.ang)
+      const r=f.r
+      if(f.kind==='lemon')c.scale(1.09,.86)
+      orb(g,0,0,r,f.col)
+      if(f.kind==='kiwi'){
+        g.circle(0,0,r*.89,'#ace755','#997546',4);g.circle(0,0,8,'#fffed0')
+        for(let i=0;i<12;i++){c.rotate(Math.PI/6);oval(c,0,-13,1.4,2.5,'#473146')}
+      }else{
+        g.item('leaf',6,-r+1,23)
+        oval(c,-r*.46,-r*.4,6,3,'#ffffffac',-.6)
+      }
+      c.restore();return
+    }
+    if(f.kind!=='melon'){g.item(f.kind,0,0,2.28*f.r,f.ang);return}
+    c.save();c.rotate(f.ang);c.scale(f.r/30,f.r/30)
+    orb(g,0,0,30,'#69d676')
+    g.path('M-4 -27Q-29 0 -4 27 M4 -27Q29 0 4 27 M0 -28V28',null,'#248e67',4)
+    oval(c,-15,-17,7,3,'#ffffffaa',-.68);c.restore()
   }
   return {
-    down(x,y){held=true;trail.length=combo=0;swipe(x,y)},move:swipe,up(x,y){swipe(x,y);held=false},
+    status:()=>frost?'Buz • Yavaş çekim':double?'Altın • ×2':sliced+' meyve',
+    down(x,y){finger={x,y,t:g.t};trail.length=combo=0},move:swipe,up(x,y){swipe(x,y);finger=null},
     update(dt){
+      double=Math.max(0,double-dt);frost=Math.max(0,frost-dt)
+      if(frost){next+=dt*.45;dt*=.55}
       if(g.t>=next){
-        const tempo=pace(g),level=tier(g),speed=1+.026*level+.15*tempo
-        const count=2+(++n%(tempo>.52?2:3)===0?1:0)
-        for(let i=0;i<count;i++){
-          const x=180+(i-(count-1)/2)*108+rand(-20,20)
-          const kind=pick(['berry','apple','orange'])
-          fruit.push({kind,col:kind==='orange'?'#ffb854':'#ff5c83',x,y:512+rand(0,65),vx:((180-x)*.35+rand(-45,45))*speed,vy:rand(-844,-675)*speed,gravity:840*speed*speed,r:rand(25,34)-.7*level-2*tempo,spin:rand(-1.7,1.7),ang:0})
+        const tempo=1-Math.exp(-sliced/65),speed=1+.37*tempo
+        const count=2+(++n%(tempo>.46?2:3)===0?1:0)
+        const bomb=n===bombAt?Math.floor(rand(0,count+1)):-1
+        if(bomb>=0)bombAt+=tempo<.45?2+Math.floor(rand(0,3)):1+Math.floor(rand(0,3))
+        const total=count+(bomb>=0?1:0)
+        for(let i=0;i<total;i++){
+          const x=(i+.5)*360/total+rand(-7,7)
+          const kind=pick(Object.keys(taste))
+          const special=i!==bomb&&++serial%9===0?(serial%18?'gold':'ice'):null
+          const gravity=840*speed*speed,y=525+rand(0,50)
+          fruit.push({kind,special,bomb:i===bomb,col:taste[kind],x,y,vx:((180-x)*.1+rand(-16,16))*speed,vy:-Math.sqrt(2*gravity*(y-rand(88,240))),gravity,r:kind==='melon'?32:rand(25,30),spin:rand(-2,2),ang:0})
         }
-        next=g.t+1.95-.73*tempo-.062*level
+        next=g.t+1.9-.84*tempo
         g.tone(181,.13,'sine',398)
       }
-      for(const a of [fruit,halves])for(let i=a.length-1;i>=0;i--){
-        const f=a[i]
-        f.x+=f.vx*dt;f.vy+=f.gravity*dt;f.y+=f.vy*dt;f.ang+=f.spin*dt
-        if(f.life!==undefined)f.life-=dt
-        if((a===fruit&&f.cut)||f.life<=0||(f.y>530&&f.vy>0))a.splice(i,1)
+      for(const arr of [fruit,halves,juice])for(let i=arr.length-1;i>=0;i--){
+        const f=arr[i]
+        f.x+=f.vx*dt;f.vy+=(f.gravity||580)*dt;f.y+=f.vy*dt
+        if(arr===fruit)f.ang+=f.spin*dt
+        else f.life-=dt
+        if(arr===fruit&&!f.cut&&!f.bomb&&f.y>512&&f.vy>0)life.miss(f.x,450)
+        if(arr===fruit&&f.cut||f.life<=0||f.y>512&&f.vy>0)arr.splice(i,1)
       }
-      while(trail.length&&trail[0].t<g.t-.16)trail.shift()
+      while(trail.length&&trail[0].t<g.t-.15)trail.shift()
+      if(combo>1&&g.t-last>.94){g.hint('Meyveleri kes, bombalara dokunma!');combo=0}
     },
     draw(){
       g.sky('garden')
-      g.pet(45,431+sin(g.t*2)*4,70,combo>=2?'wow':'happy')
+      g.pet(45,431+sin(g.t*2)*4,70,life.hurt?'sad':g.t-last<.5?'wow':'happy')
       g.round(-10,451,380,50,10,'#d98666');g.round(-10,451,380,10,6,'#ffca8b')
-      for(const f of fruit)if(!f.cut)g.item(f.kind,f.x,f.y,2*f.r,f.ang)
+      for(const p of juice)oval(c,p.x,p.y,p.r*Math.min(1,p.life*5),p.r*.58,p.col,Math.atan2(p.vy,p.vx))
       for(const f of halves){
-        c.save();c.globalAlpha=Math.min(1,f.life*3);c.translate(f.x,f.y);c.rotate(f.a+f.sign*(.84-f.life)*2)
-        c.beginPath();c.rect(-45,0,90,45*f.sign);c.clip()
-        g.item(f.kind,0,0,f.r*2,f.ang-f.a);c.restore()
+        const r=f.r
+        c.save();c.globalAlpha=Math.min(1,f.life*3);c.translate(f.x,f.y);c.rotate(f.a+f.sign*(.86-f.life)*2)
+        c.save();c.beginPath();c.rect(-45,0,90,45*f.sign);c.clip()
+        whole({...f,ang:f.ang-f.a});c.restore()
+        oval(c,0,0,r*.91,6,'#fff2bd')
+        oval(c,0,0,r*.79,4.5,f.kind==='apple'?'#ffd886':f.col)
+        for(let i=-1;i<=1;i++)oval(c,i*r*.42,0,2,1.25,f.kind==='melon'||f.kind==='apple'?'#673140':'#fff9d3')
+        c.restore()
+      }
+      for(const f of fruit)if(!f.cut){
+        if(f.bomb)hazard(g,f.x,f.y,f.r)
+        else{c.save();c.translate(f.x,f.y);whole(f);c.restore()}
       }
       for(let i=1;i<trail.length;i++){
-        const a=trail[i-1],b=trail[i],pts=[a.x,a.y,b.x,b.y],w=11*i/trail.length
-        path(c,pts,'#ff6cac9c',w+4);path(c,pts,'#fffbe8',w)
+        const a=trail[i-1],b=trail[i],pts=[a.x,a.y,b.x,b.y],w=9*i/trail.length*clamp(1-(g.t-b.t)/.16,0,1)
+        path(c,pts,'#ff6cac9c',w+5);path(c,pts,'#fffbe8',w)
       }
+      life.draw()
     }
   }
 }
 function party(g){
-  const c=g.c,balls=[],confetti=[]
+  const c=g.c,balls=[],confetti=[],life=chances(g)
   let next=0,count=0
-  g.hint('Yıldızlı balonlar 3 puan!')
+  g.hint('Yıldızlar 3 puan   •   Siyah bombalara dikkat!')
   return{
     down(x,y){
       for(let i=balls.length-1;i>=0;i--){
         const b=balls[i]
         if(dist(x-b.x,(y-b.y)*.85)>b.r+6)continue
+        if(b.bomb){life.miss(b.x,b.y,true);balls.splice(i,1);return}
         g.add(b.star?3:1,b.x,b.y);g.tone(490+b.r*8,.11,'sine',135)
         if(b.star)g.tone(1000,.26,'triangle',1510)
         for(let j=0;j<17;j++)confetti.push({x:b.x,y:b.y,vx:rand(-175,175),vy:rand(-236,70),a:rand(0,tau),col:j%2?b.col:pick(colors),life:.83})
@@ -122,22 +230,30 @@ function party(g){
     },
     update(dt){
       if(g.t>=next){
-        const star=++count%5===0,x=rand(62,298),level=tier(g),tempo=pace(g)
-        balls.push({x,start:x,y:532,v:rand(92,145)+tempo*95+level*10,r:star?23:rand(23,32),a:rand(0,tau),drift:16+level*2+tempo*6,col:star?'#ffd75b':pick(colors),star})
-        next=g.t+.65-tempo*.28-level*.024
+        const star=++count%5===0,tempo=1-Math.exp(-g.t/43)
+        const bomb=count>4&&!star&&!balls.at(-1)?.bomb&&Math.random()<.19+.1*tempo
+        const lanes=[51,137,223,309].filter(x=>balls.every(b=>b.start!==x||b.y<335))
+        const x=pick(lanes.length?lanes:[51,137,223,309])
+        balls.push({x,start:x,y:532,v:rand(108,125)+tempo*128,r:star?23:rand(24,30),a:rand(0,tau),drift:9,col:star?'#ffd75b':pick(colors),star,bomb})
+        next=g.t+.65-tempo*.34
       }
       for(const b of balls){b.y-=dt*b.v;b.x=b.start+sin(g.t*2+b.a)*b.drift}
       for(const p of confetti){p.vy+=516*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}
       while(confetti.length&&confetti[0].life<=0)confetti.shift()
-      for(let i=balls.length-1;i>=0;i--)if(balls[i].y<-67)balls.splice(i,1)
+      for(let i=balls.length-1;i>=0;i--)if(balls[i].y<-40){
+        const b=balls.splice(i,1)[0]
+        if(!b.bomb)life.miss(b.x,20)
+      }
     },
     draw(){
-      g.sky('sky');g.pet(179,449+sin(g.t*3)*5,86,'wow')
+      g.sky('sky');g.pet(179,449+sin(g.t*3)*5,86,life.hurt?'sad':'wow')
       for(let i=0;i<10;i++){
         const x=i*36,y=10+20*sin(x*Math.PI/360)
         path(c,[x,y,x+18+sin(i+g.t*3)*5,y+27,x+36,y+6*cos(x/114)],colors[i%6],1,true)
       }
+      life.draw()
       for(const b of balls){
+        if(b.bomb){hazard(g,b.x,b.y,b.r,true);continue}
         c.save();c.translate(b.x,b.y);c.rotate(.13*cos(g.t*2+b.a))
         const r=b.r,h=r*1.18
         c.strokeStyle='#a881a6';c.lineWidth=1.6;c.beginPath();c.moveTo(0,h)
@@ -158,8 +274,8 @@ function tower(g){
   let cam=0,box,dir=1,lives=3,shake=0
   function spawn(){
     const top=stack.at(-1),w=top.w
-    box={x:dir===1?w/2:360-w/2,y:top.y-155,w,vy:0,col:colors[(stack.length-1)%6]}
-    g.hint(floors+' kat'+(chain?'   •   Tam isabet ×'+chain:''))
+    box={x:dir===1?w/2:360-w/2,y:top.y-155,w,vy:0,col:colors[floors%6]}
+    g.hint(floors+' kat'+(chain?'   •   Hassas vuruş ×'+chain:''))
   }
   spawn()
   function drop(){
@@ -170,8 +286,8 @@ function tower(g){
     const {x,y,w,col}=b,l=x-w/2,ribbon=Math.min(12,w*.23)
     g.round(l,y,w,29,4,col)
     g.round(l,y+5,w,5,2,'#76275029')
-    g.round(l-1,y,w+2,7,3,col)
-    g.round(l+1,y,w-2,4,2,'#fff5')
+    g.round(l,y,w,7,3,col)
+    if(w>2)g.round(l+1,y,w-2,4,2,'#fff5')
     g.round(x-ribbon/2,y,ribbon,29,1,'#fff1ad')
     if(w>42)g.item('heart',x+w*.29,y+16,13)
   }
@@ -185,7 +301,7 @@ function tower(g){
       for(const p of offcuts){p.y+=p.v*dt;p.v+=1230*dt;p.x+=p.dx*dt}
       if(!box.vy){
         const speed=Math.min(255,119+floors*6)
-        box.x+=dir*speed*clamp(box.w/65,.52,1)*dt
+        box.x+=dir*speed*clamp(box.w/78,.22,1)*dt
         if(box.x<box.w/2||box.x>360-box.w/2){box.x=clamp(box.x,box.w/2,360-box.w/2);dir*=-1}
       }else{
         box.vy+=1580*dt;box.y+=box.vy*dt
@@ -193,16 +309,16 @@ function tower(g){
         let dx=box.x-top.x,span=box.w-abs(dx)
         dir=box.x>180?1:-1
         shake=.2
-        if(span<Math.min(16,box.w*.76)){
+        if(span<=0){
           chain=0
           offcuts.push({...box,v:30,dx:Math.sign(dx)*74})
           g.tone(190,.33,'triangle',86)
           if(!--lives){g.end('Kulen '+floors+' katlı oldu!');return}
         }else{
-          const perfect=abs(dx)<Math.max(5,10-floors*.14)
+          const perfect=abs(dx)<=box.w*.035
           chain=perfect?chain+1:0;floors++
-          if(!perfect)offcuts.push({...box,w:abs(dx),x:box.x+Math.sign(dx)*span*.5,dx:Math.sign(dx)*96,v:-55})
-          box.y=top.y-29;box.x=perfect?top.x:top.x+dx*.5;box.w=perfect?Math.min(180,top.w+8,2*top.x,720-2*top.x):span
+          if(dx!==0)offcuts.push({...box,w:abs(dx),x:box.x+Math.sign(dx)*span*.5,dx:Math.sign(dx)*96,v:-55})
+          box.y=top.y-29;box.x=top.x+dx*.5;box.w=span
           g.add(perfect?3:1,box.x,box.y+cam);g.tone(247*2**((floors%12)/11),.2,'triangle',perfect?980:649)
           if(perfect)g.burst(box.x,box.y+cam,'#ffe795')
           stack.push(box)
@@ -227,24 +343,42 @@ function tower(g){
   }
 }
 function bricks(g){
-  const c=g.c,tiles=[],keys={},level=tier(g),half=46-level*2
-  const pattern=[
+  const c=g.c,tiles=[],keys={}
+  const patterns=[
     ['.x..x.','xxxxxx','.xxxx.','..xx..'],
     ['..xx..','.xxxx.','xxxxxx','.xxxx.','..xx..'],
     ['xx..xx','xxxxxx','..xx..','xxxxxx','xx..xx'],
     ['.xxxx.','xxxxxx','xx..xx','xxxxxx','.xxxx.','..xx..'],
     ['xxxxxx','x.xx.x','xxxxxx','.xxxx.','xxxxxx','x.xx.x']
-  ][level]
-  pattern.forEach((row,j)=>[...row].forEach((cell,i)=>{
-    if(cell==='x')tiles.push({x:14+56*i,y:54+31*j,col:colors[j],bonus:(i+j)%5===1})
-  }))
-  const total=tiles.length
+  ]
   let x=180,y=400,vx=0,vy=0,p=180,target=180,lives=3,bounces=0
+  let wave=0,total=0,half=46,ready=0,base=0
+  function build(){
+    wave++
+    const pattern=patterns[(wave-1)%patterns.length].slice()
+    if(wave>5){
+      while(pattern.length<7)pattern.push(pick(['.xxxx.','xx..xx','xxxxxx','x.xx.x']))
+      if(wave%2===0)pattern.reverse()
+    }
+    pattern.forEach((row,j)=>[...row].forEach((cell,i)=>{
+      if(cell==='x')tiles.push({x:14+56*i,y:54+31*j,col:colors[(j+wave-1)%6],bonus:(i+j+wave)%6===2})
+    }))
+    total=tiles.length
+    base=265+185*(1-Math.exp((1-wave)/8))
+    half=Math.max(31,46-(wave-1)*1.8)
+    vy=vx=bounces=0;x=p;y=400
+    if(wave>1){
+      ready=g.t+1.4
+      g.hint('Dalga '+wave+'   •   Top yeniden geliyor!')
+    }
+  }
+  build()
   const move=u=>target=clamp(u,half+1,359-half)
   function launch(u){
     if(u!==undefined)move(u)
-    if(!vy){
-      const multiplier=1+level*.044+(total-tiles.length)*.009
+    if(!vy&&g.t>=ready){
+      ready=0
+      const multiplier=(base+Math.min(72,(total-tiles.length)*3))/266
       vx=(x>180?-115:115)*multiplier;vy=-240*multiplier
       g.tone(311,.11,'sine',623);g.hint('Şekerleri kır, topu düşürme')
     }
@@ -268,7 +402,7 @@ function bricks(g){
     }
     if(y>492){
       g.tone(281,.3,'triangle',104)
-      if(!--lives){g.end('Şeker turu bitti!',false);return true}
+      if(!--lives){g.end(wave+'. dalgaya ulaştın!');return true}
       vy=vx=0;x=p;y=400;g.hint('Yeni top için dokun')
     }
     for(let i=tiles.length-1;i>=0;i--){
@@ -277,7 +411,7 @@ function bricks(g){
       if(abs(dx)>abs(dy)){vx=abs(vx)*Math.sign(dx);x+=Math.sign(dx)*(9-abs(dx))}
       else{vy=abs(vy)*(dy>0?1:-1);y+=(dy>0?1:-1)*(9-abs(dy))}
       const speed=dist(vx,vy)
-      if(speed<350+level*15){vx*=1.018;vy*=1.018}
+      if(speed<base+72){vx*=1.015;vy*=1.015}
       tiles.splice(i,1);g.add(b.bonus?3:1,b.x+26,b.y+10);g.burst(x,y,b.col)
       bounces=0
       if(b.bonus)for(let j=tiles.length-1;j>=0;j--){
@@ -287,13 +421,18 @@ function bricks(g){
         }
       }
       g.tone(490+2*b.y,.13,'triangle',b.bonus?1330:740)
-      if(!tiles.length){g.end('Bütün şekerler kırıldı!');return true}
+      if(!tiles.length){
+        g.add(5*wave,180,280);g.burst(180,305,'#ffcb38')
+        g.tone(738,.42,'sine',1476)
+        build();return true
+      }
       break
     }
   }
   return {
     down:launch,move,key(k,b){slideKey(k,b,keys);tapKey(launch)(k,b)},
     update(dt){
+      if(ready&&g.t>=ready)launch()
       const dir=(keys.r?1:0)-(keys.l?1:0)
       if(dir)move(p+dir*410*dt)
       p+=clamp(target-p,-810*dt,810*dt)
@@ -301,6 +440,8 @@ function bricks(g){
     },
     draw(){
       g.sky('candy')
+      cap(g,291,24,'Dalga '+wave,108)
+      if(ready)cap(g,180,331,'Hazır mısın?',133)
       for(let i=0;i<lives;i++)g.item('heart',22+i*25,23,22)
       for(const b of tiles){
         g.round(b.x,b.y+3,51,24,8,'#994a793d')

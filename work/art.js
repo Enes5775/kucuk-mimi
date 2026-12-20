@@ -1,11 +1,12 @@
 // Shared illustrated world. Dimensions are in playfield coordinates.
 const pi=Math.PI
+const vectorCache=new Map()
 export function art(c){
  const paint=(f,s,l=2)=>{if(f){c.fillStyle=f;c.fill()}if(s){c.strokeStyle=s;c.lineWidth=l;c.stroke()}}
  const circle=(x,y,r,f,s,l)=>{c.beginPath();c.arc(x,y,Math.max(0,r),0,2*pi);paint(f,s,l)}
  const ellipse=(x,y,w,h,f,a=0,s,l)=>{c.beginPath();c.ellipse(x,y,w,h,a,0,2*pi);paint(f,s,l)}
  const round=(x,y,w,h,r,f,s,l)=>{c.beginPath();c.roundRect(x,y,w,h,Math.max(0,r));paint(f,s,l)}
- function path(d,f,s,l=2){const p=new Path2D(d);if(f){c.fillStyle=f;c.fill(p)}if(s){c.lineWidth=l;c.strokeStyle=s;c.stroke(p)}}
+ function path(d,f,s,l=2){let p=vectorCache.get(d);if(!p){p=new Path2D(d);if(vectorCache.size<384)vectorCache.set(d,p)}if(f){c.fillStyle=f;c.fill(p)}if(s){c.lineWidth=l;c.strokeStyle=s;c.stroke(p)}}
  const grad=(y,z,...cols)=>{const g=c.createLinearGradient(0,y,0,z);cols.forEach((v,i)=>g.addColorStop(i/(cols.length-1),v));return g}
  function text(str,x,y,size=16,color='#65385e',align='center'){c.save();c.font='900 '+size+'px Nunito, sans-serif';c.fillStyle=color;c.textAlign=align;c.textBaseline='middle';c.fillText(str,x,y);c.restore()}
  function place(x,y,size,a){c.save();c.translate(x,y);c.rotate(a);c.scale(size/100,size/100);c.lineCap=c.lineJoin='round'}
@@ -29,7 +30,7 @@ export function art(c){
  path('M0 -2Q13 -23 23 -17Q33 -10 42 -8Q35 3 16 5Q6 5 0 -2',mask)
  if(sleep||expression==='wink'&&i===1)path(sleep?'M10 -6 Q17 0 24 -6':'M10 -4 Q17 -12 24 -4',null,'#271b2b',3.4)
  else{ellipse(17,-7,8.2,9.3,'#261b2a',0,'#fff3e6',1.4);ellipse(17,-3,5.8,4.4,'#a56042');circle(17,-8,6,'#271b2b');circle(14,-11,2.8,'white');circle(20,-5,1.2,'white')}
- if(sad)path('M9 -23L21 -19',null,ink,3)
+ if(sad||expression==='brows')path('M6 -25Q11 -20 23 -19',null,ink,4.2)
  ellipse(29,2,5.8,2.8,rose)
  c.restore()
  }

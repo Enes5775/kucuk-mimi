@@ -3,10 +3,10 @@ export const help={
   15:'Gülen rakunların arasındaki tek üzgün rakunu bul. Ona dokunarak neşelendir!',
   17:'Işıkları ve notaları takip et, sonra aynı tuşlara sırayla dokun. Dilersen melodiyi tekrar dinle.',
   18:'Mimi’nin saklandığı mantarı takip et. Mantarlar durduğunda onu bulmak için dokun.',
-  19:'Yan yana veya alt alta duran aynı renkte en az iki kalbe dokun. Büyük gruplar daha çok puan kazandırır.',
+  19:'Yan yana veya alt alta duran aynı renkte en az iki kalbe dokun. Seri yaparak çubuğu dolu tut.',
   20:'Aynı renkte en az üç komşu yıldızın üzerinden parmağını ya da fareyi basılı tutarak geçir. Çapraz da bağlayabilirsin.',
-  21:'Ortak kenarlı iki tatlıyı sürükleyerek veya sırayla seçerek değiştir. Üç veya daha fazla aynı tatlıyı bir sırada topla.',
-  22:'Eş kurabiyeleri, karelerin üzerinden parmağını veya fareyi sürükleyerek birleştir. Yollar kesişemez, yeniden çizmek için uçtan başla.',
+  21:'Ortak kenarlı iki tatlıyı sürükleyerek veya sırayla seçerek değiştir. En az üçlü sıralar kur, seri yap ve çubuğu dolu tut.',
+  22:'Aynı kurabiyeleri çapraz gitmeden birleştir. Çizgiler kesişmesin ve hiçbir kare boş kalmasın. 50 bölümün sonuna ulaş!',
   25:'Üç pembe kalbi okun altına getir. Bir halkaya dokunduğunda daha küçük halkalar da onunla birlikte döner.',
   26:'Bir yastığa dokununca üzerindeki hayvan ve dört yöndeki komşuları uyur ya da uyanır. Hepsini uyut!',
   27:'Aynı rozeti taşıyan iki rakunu düz bir yol boyunca birbirine kaydır. Önü açıksa ikisine sırayla da dokunabilirsin.'
@@ -143,8 +143,8 @@ export function logic(id,g){
         for(const i of b.all){
           const [x,y]=b.xy(i),sz=b.d*.87,dy=wave(i*3)*2
           panel(x-sz/2,y-sz/2,sz,sz,i===sad&&wait?'#c6ffde':pastels[count%4],17)
-          const face=tier>1&&i%3===1?'wow':tier>2&&i%3===0?'wink':'happy'
-          pet(x,y+dy,sz*.85,i!==sad?face:wait?'wink':'sad',wave(i*7,2)*(.04+.022*tier))
+          const face='happy'
+          pet(x,y+dy,sz*.85,i!==sad?face:wait?'wink':'brows',wave(i*7,2)*(.04+.022*tier))
           if(i===sad){
             if(wait)item('heart',x+sz*.28,y-sz*.33,sz*.46)
 
@@ -304,11 +304,21 @@ export function logic(id,g){
 
   function match(){
     const heart=id===19,star=id===20,candy=id===21
-    const b=grid(6),types=candy?(tier>=3?6:5):4+Math.floor(tier/2)
+    let charge=100,chain=0,previous=-10,started=false
+    let b=grid(6),types=candy?(tier>=3?6:5):4+Math.floor(tier/2)
+    const map=candy&&g.campaign,stage=g.level||1
+    let seed=stage*733+415
+    const drawType=()=>map?Math.floor((seed=seed*16807%2147483647)/2147483647*types):rand(types)
+    let moves=[5,10,10,15,5,10,15,10,15,20][(stage-1)%10],hits=0
+    if(map)types=stage<16?4:stage<66?5:6
+    const targetType=map&&stage%3===0?(stage*7+Math.floor(stage/3))%types:-1
+    if(stage===75)moves=10
+    const quota=Math.floor(moves*(2.25+stage*.016+(stage%10===0?.48:0)))
+    const bonusGoal=targetType<0?0:Math.ceil(moves*(.36+stage*.002))
     const goal=heart?50+8*tier:star?32+4*tier:42+4*tier
     let a=[],pathIds=[],selected=-1,start=-1,tip,lock=0,offset=[],done=0,last=0,swap=null
     const label=heart?'kalp':star?'yıldız':'tatlı'
-    hint(heart?'Komşu kalpleri patlat':star?'En az 3 yıldızı sürükleyerek bağla':'İki komşu tatlıyı değiştir')
+    hint(map?'Sadece eşleşen hamleler sayılır':heart?'Komşu kalpleri patlat':star?'En az 3 yıldızı sürükleyerek bağla':'İki komşu tatlıyı değiştir')
     function lines(){
       const out=new Set()
       for(let i=0;i<a.length;i++){
@@ -337,7 +347,7 @@ export function logic(id,g){
         a=[]
         for(const i of b.all){
           let k
-          do{k=rand(types)}
+          do{k=drawType()}
           while(candy&&((i%6>=2&&k===a[i-1]&&k===a[i-2])||(i>=12&&k===a[i-6]&&k===a[i-12])))
           a.push(k)
         }
@@ -346,8 +356,21 @@ export function logic(id,g){
       last=g.t
     }
     function remove(ids){
+      if(candy){
+        const blast=new Set(ids)
+        for(const i of ids)for(const step of [1,6]){
+          const run=[i]
+          for(let j=i+step;j<36&&(step===6||j%6)&&a[j]===a[i];j+=step)run.push(j)
+          if(run.length>=4){
+            for(let q=0;q<36;q++)if(run.length>=5?a[q]===a[i]:step===1?b.Y(q)===b.Y(i):b.X(q)===b.X(i))blast.add(q)
+            tone(835,.21,'sine',1340)
+          }
+        }
+        ids=[...blast];hits+=ids.filter(i=>a[i]===targetType).length
+      }
       const n=ids.length
-      done+=n;point(n+Math.max(0,n-3)*2,...b.xy(ids[0]),a[ids[0]])
+      if(!star){started=true;chain=g.t-previous<(heart?1.9:3.5)?Math.min(5,chain+1):1;previous=g.t;charge=Math.min(100,charge+n*(heart?2.3:3.1)+chain);if(!map)types=Math.min(6,(heart?4:5)+Math.floor((done+n)/70))}
+      done+=n;point((n+Math.max(0,n-3)*2)*(star?1:chain),...b.xy(ids[0]),a[ids[0]])
       for(let i of ids){burst(...b.xy(i),colors[a[i]]);a[i]=-1}
       for(let x=0;x<6;x++){
         let write=30+x
@@ -355,7 +378,7 @@ export function logic(id,g){
           a[write]=a[i];offset[write]=b.d*(i-write)/6;write-=6
         }
         const drop=-(b.Y(write)+1)*b.d
-        for(let i=write;i>=0;i-=6){a[i]=rand(types);offset[i]=drop}
+        for(let i=write;i>=0;i-=6){a[i]=drawType();offset[i]=drop}
       }
       last=g.t;lock=.34;pathIds=[];selected=-1;tip=null
     }
@@ -363,7 +386,7 @@ export function logic(id,g){
       selected=-1;start=-1;flip(i,j)
       const match=lines()
       if(match.length){
-        swap={i,j,t:0,match};tone(671,.08,'sine',819)
+        if(map)moves--;swap={i,j,t:0,match};tone(671,.08,'sine',819)
       }else{
         flip(i,j);miss(...b.xy(j))
       }
@@ -405,21 +428,30 @@ export function logic(id,g){
         else{miss(x,y);pathIds=[]}
       },
       update(dt){
+        if(!map&&started&&!star&&!lock&&!swap){charge-=dt*Math.min(12,(heart?4.5:3.4)+done*.019);if(charge<=0){g.end(done+' '+label+' topladın!');return}}
         if(swap){
           swap.t+=dt
           if(swap.t>=.18){remove(swap.match);swap=null}
         }
         if(lock&&(lock=Math.max(0,lock-dt))===0){
-          if(done>=goal){g.end('Hedef tamamlandı!');return}
+          if(star&&done>=goal){g.end('Hedef tamamlandı!');return}
           const line=candy?lines():[]
           if(line.length)remove(line)
+          else if(map&&done>=quota&&hits>=bonusGoal){g.end('Tatlılar hazır!');return}
+          else if(map&&moves<=0){g.end('Hamleler bitti',false);return}
           else if(!(tip=possible()))prepare()
         }
         for(const i of b.all)offset[i]*=Math.exp(-16*dt)
       },
       draw(){
         sky(heart?'sunset':star?'night':'candy')
-        bar(done+' / '+goal+' '+label,star?'Zincir uzunluğu  '+pathIds.length:heart?'En az iki kalp':'Üçlü veya daha uzun sıra')
+        if(map){
+          bar(moves+' hamle kaldı',Math.min(done,quota)+' / '+quota+' tatlı')
+          if(targetType>=0){badge(targetType,89,456,36,'sweet');text(Math.min(hits,bonusGoal)+' / '+bonusGoal+' hedef tatlı',208,456,16,ink)}
+          else{round(22,447,316,12,6,'#ecd1cf');round(22,447,316*Math.min(1,done/quota),12,6,'#ed689a')}
+        }
+        else if(star)bar(done+' / '+goal+' '+label,'Zincir uzunluğu  '+pathIds.length)
+        else{bar(done+' '+label+(chain>1&&g.t-previous<2?'  ×'+chain:''),started?'Eşleştirerek çubuğu doldur':'İlk eşleşmeyle başla');round(22,446,316,15,7,'#492c5355');round(22,446,Math.max(0,charge*3.16),15,7,charge<25?'#ff527e':'#4be5b4')}
         panel(14,98,332,334,star?'#484074e8':'#fff7f4ec',21)
         c.save();c.beginPath();c.rect(15,99,330,332);c.clip()
         for(const i of b.all){
@@ -437,97 +469,6 @@ export function logic(id,g){
           badge(a[i],x,y+offset[i],pathIds.includes(i)?49:43,heart?'heart':star?'star':'sweet',wave(i*4,2)*.058)
         }
         c.restore();signal()
-      }
-    }
-  }
-
-  function cookies(){
-    const b=grid(5,310,107),levels=[
-      [[0,4],[10,7],[20,9]],
-      [[0,3],[4,24],[5,18],[15,23]],
-      [[0,19],[5,8],[10,13],[15,24]],
-      [[0,12],[3,23],[5,18],[6,16]],
-      [[1,21],[2,16],[4,23],[12,22]],
-      [[6,19],[7,23],[10,22],[16,12]],
-      [[1,11],[2,14],[8,6],[12,15],[19,20]]
-    ]
-    // Each level was carved from disjoint paths. Rotate or mirror the tray between rounds.
-    let level=0,pairs,paths,active=-1,win=0,held=false
-    const end=i=>pairs.findIndex(pair=>pair.includes(i))
-    function fresh(){
-      const turns=rand(4),mirror=rand(2)
-      pairs=levels[level+tier].map(pair=>pair.map(i=>{
-        if(mirror)i=5*b.Y(i)+4-b.X(i)
-        for(let t=0;t<turns;t++)i=5*b.X(i)+4-b.Y(i)
-        return i
-      }))
-      paths=pairs.map(()=>[]);active=-1;win=0
-    }
-    const done=k=>paths[k].length>1&&pairs[k].includes(paths[k].at(-1))
-    function step(i){
-      if(i<0||active<0||win)return
-      const list=paths[active],last=list.at(-1)
-      if(i===last)return
-      if(b.dist(i,last)>1){
-        const sameRow=b.Y(i)===b.Y(last)
-        if(!sameRow&&b.X(i)!==b.X(last))return
-        const inc=Math.sign(i-last)*(sameRow?1:5)
-        for(let m=last+inc;m!==i+inc;m+=inc){
-          step(m)
-          if(active<0||list.at(-1)!==m)break
-        }
-        return
-      }
-      if(list.includes(i)){list.length=list.indexOf(i)+1;return}
-      if(paths.some(p=>p.includes(i))||end(i)>=0&&end(i)!==active)return
-      list.push(i);tone(340+active*65+list.length*20,.08,'triangle')
-      if(done(active)){
-        burst(...b.xy(i),colors[active]);active=-1
-        if(paths.every((_,k)=>done(k))){point(10+level*3,180,234,level);win=.7}
-      }
-    }
-    function cookie(x,y,k){
-      const n=[12,4,3,6,5][k],r=[24,26,27,25,25][k]
-      c.beginPath()
-      for(let j=0;j<n;j++){const a=tau*j/n-pi/2+(k===1?pi/4:0);c.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))}
-      c.closePath();c.fillStyle='#ffd58c';c.fill();c.strokeStyle='#b67144';c.lineWidth=3;c.lineJoin='round';c.stroke()
-      circle(x,y,13,colors[k],dark[k],2);marker(k,x,y,43)
-    }
-    fresh();hint('Eşlerini kesişmeden bağla')
-    return {
-      down(x,y){
-        if(win)return
-        held=true
-        const i=b.pick(x,y)
-        if(i<0)return
-        const k=end(i)
-        if(active>=0&&(k<0||k===active)&&b.dist(paths[active].at(-1),i)===1){step(i);return}
-        if(k>=0){active=k;paths[k]=[i];tone(497,.12)}
-        else {
-          active=paths.findIndex(p=>p.includes(i))
-          if(active>=0)paths[active].length=paths[active].indexOf(i)+1
-        }
-      },
-      move(x,y){if(held)step(b.pick(x,y))},
-      up(x,y){if(held)step(b.pick(x,y));held=false},
-      update(dt){if(win&&(win=Math.max(0,win-dt))===0){if(++level===3)g.end('Kurabiyeler paketlendi!');else fresh()}},
-      draw(){
-        sky('candy')
-        bar('Tepsi  '+(level+1)+' / 3',paths.filter((p,k)=>done(k)).length+' / '+pairs.length+' çift bağlı')
-        panel(15,97,330,330,'#8e5464',21)
-        for(const i of b.all){
-          const [x,y]=b.xy(i)
-          round(x-29,y-29,58,58,12,'#ffc89942')
-          circle(x,y,4,'#ffffff42')
-        }
-        paths.forEach((p,k)=>{
-          if(p.length>1){
-            path(dark[k],24,p.map(b.xy));path(colors[k],18,p.map(b.xy))
-            for(let i=1;i<p.length;i++)circle(...b.xy(p[i]),4,white)
-          }
-          if(k===active)circle(...b.xy(p.at(-1)),13+wave()*2,colors[k],white,2)
-        })
-        pairs.forEach((pair,k)=>pair.forEach(i=>cookie(...b.xy(i),k)))
       }
     }
   }
@@ -726,7 +667,7 @@ export function logic(id,g){
       }
     }
   }
-  return ({14:flowers,15:seek,17:melody,18:hide,19:match,20:match,21:match,22:cookies,25:donut,26:sleepy,27:slide})[id]()
+  return ({14:flowers,15:seek,17:melody,18:hide,19:match,20:match,21:match,25:donut,26:sleepy,27:slide})[id]()
 }
 
 

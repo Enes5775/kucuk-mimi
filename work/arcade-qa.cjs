@@ -17,7 +17,7 @@ window.step=(n=1)=>{for(let i=0;i<n;i++){
 }}
 })
 await page.goto(pathToFileURL(path.resolve('../outputs/Mimi.html')).href)
-if(process.argv.includes('--expert'))await page.evaluate(()=>{for(let i=1;i<=39;i++)localStorage.setItem('kucuk-mimi.tier.'+i,'5')})
+if(process.argv.includes('--expert'))await page.evaluate(()=>{for(let i=1;i<=39;i++)localStorage.setItem('kucuk-mimi.tier.'+i+([21,22,39].includes(i)?'.v2':''),i===21?100:i===22?'50':i===39?'6':'5')})
 await page.evaluate(()=>{
 step()
 window.query=s=>document.querySelector(s)
@@ -58,8 +58,8 @@ if(id>=32){
  click('.finish');step(1)
  if(id!==34)check(query('.arcbox img')?.src.startsWith('data:image/png'),'export')
 }else{
- if(id<=10||id===13||id===23||id===24){
-check(!query('.arcbar .lv')||id===24,'unexpected level')
+ if(id<=13||[19,21,22,23,24].includes(id)){
+check(!query('.arcbar .lv')||id===22||id===21,'unexpected level')
 if([4,23,24].includes(id)){if(id===23||id===24)step(270);check(query('.arena')||id!==23,'tower ended early')}
 if(query('.arena')){click('.toList');return 'survival'}
 }else for(let i=0;i<800&&query('.arena');i++)step()
