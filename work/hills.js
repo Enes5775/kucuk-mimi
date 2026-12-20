@@ -33,7 +33,7 @@ const shopKey='kucuk-mimi.road.garage.1'
  const parts=['Motor','Şanzıman','Lastikler','Roket']
  const details=['Yokuşta daha fazla güç','Hızlı vites, yüksek son hız','Daha iyi yol tutuşu','Daha uzun itiş süresi']
  const colors=['#f96882','#8673df','#31bfa9','#ff9851']
- const costs=[10,24,48,85,140]
+ const costs=[10,45,90,135,205]
  let wallet=0,levels=[0,0,0,0],garage=true,earned=0,notice='',timer=0,selected=-1
  let gear=1,clutch=0,rpm=0,boost=0,cool=0,flame=0,slip=0
  const pointers=new Map()
