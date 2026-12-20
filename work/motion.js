@@ -10,7 +10,7 @@ export const help={
   6:'Bulutunu her yöne sürükleyerek uçurtmaları yakala. Gri bulutlar ilerledikçe çiftler hâlinde gelir!',
   7:'Dokunarak konileri aş, ikinci kez dokunarak daha yükseğe zıpla. Kaykay gittikçe hızlanır!',
   8:'Sağa sola kaydır, yukarı zıpla, aşağı kay! Kütükleri aş, dalların altından geç ve kalpleri topla. Yön tuşları da çalışır.',
-  9:'Sağda gaz, solda fren ve geri vites. Havada gaz burnu kaldırır, fren indirir. Yıldız ve yakıt topla, tekerlerinin üstüne in!',
+  9:'Altın topla, garajda parçaları geliştir. Havada gaz burnu kaldırır, fren indirir. Roketi yokuşta kullan ve tekerlerinin üstüne in!',
   10:'Dokunarak tavanla yer değiştir. Direkler sıklaşırken kurabiyeleri takip et!'
 }
 

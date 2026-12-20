@@ -101,7 +101,7 @@ root.className=''
 root.innerHTML=title+'<div class="arcbox">'+(shot?'<img alt="Eserin">':'<canvas width="600" height="340"></canvas>')+'<strong class="lv">'+(puzzle?'Seviye '+level+' / 5':creative?'Serbest atölye':endless?'Sonsuz • Rekor denemesi':'45 saniye')+'</strong>'+
 (done?'<h3></h3>':'')+'<p></p>'+(best!=null&&!creative?'<small>Rekorun • '+best+'</small>':'')+
 (shot?'<button class="arcsecondary export">Resmi indir</button>':'')+
-'<div class="mgroup"><button class="arcprimary">'+(next>level?'Seviye '+next+' →':done?'Tekrar oyna':'Başla')+'</button>'+(done?'<button class="arcsecondary return">Oyunlara dön</button>':'')+'</div></div>'
+'<div class="mgroup"><button class="arcprimary">'+(id===9?done?'Garaja dön':'Garaja gir':next>level?'Seviye '+next+' →':done?'Tekrar oyna':'Başla')+'</button>'+(done?'<button class="arcsecondary return">Oyunlara dön</button>':'')+'</div></div>'
 controls()
 if(done){
  root.querySelector('h3').textContent=message||(high&&score?'Yeni rekor!':'Tur bitti!')
@@ -145,11 +145,11 @@ const signal=control.signal
 function handle(e){
  if(ended||done||!instance)return
  const type=e.type.slice(7)
- if(type==='down'){if(hold!=null)return;hold=e.pointerId;canvas.setPointerCapture(hold)}
- if(hold!==e.pointerId&&!(type==='move'&&e.pointerType==='mouse'&&hold==null))return
+ if(type==='down'){if(hold!=null&&!instance.multi)return;hold=e.pointerId;canvas.setPointerCapture(hold)}
+ if(!instance.multi&&hold!==e.pointerId&&!(type==='move'&&e.pointerType==='mouse'&&hold==null))return
  const box=canvas.getBoundingClientRect(),x=Math.max(0,Math.min(360,(e.clientX-box.left)*360/box.width)),y=Math.max(0,Math.min(480,(e.clientY-box.top)*480/box.height))
  if(type==='up'||type==='cancel')hold=null
- instance[type==='cancel'?'up':type]?.(x,y)
+ instance[type==='cancel'?'up':type]?.(x,y,e.pointerId)
  e.preventDefault()
 }
 for(let k of ['down','move','up','cancel'])canvas.addEventListener('pointer'+k,handle,{signal})
@@ -157,13 +157,13 @@ for(let k of ['keydown','keyup'])window.addEventListener(k,e=>{if(!e.repeat)inst
 const pressed=new Set()
 window.addEventListener('keydown',e=>pressed.add(e.code),{signal})
 window.addEventListener('keyup',e=>pressed.delete(e.code),{signal})
-window.addEventListener('blur',()=>{for(const k of pressed)instance?.key?.(k,false);pressed.clear();if(endless&&hold!=null){hold=null;instance?.up?.(180,240)}},{signal})
+window.addEventListener('blur',()=>{instance?.blur?.();for(const k of pressed)instance?.key?.(k,false);pressed.clear();if(endless&&hold!=null){hold=null;instance?.up?.(180,240)}},{signal})
 let prev=performance.now()
 function loop(now){
 if(ended)return
 let dt=document.hidden?0:Math.max(0,Math.min((now-prev)/1000,.18));prev=now
 for(let left=dt;left>0&&!done;left-=.02){const step=Math.min(.02,left);g.t+=step;instance.update?.(step)}
-if(clock&&!duration)clock.textContent=endless?'∞  '+Math.floor(g.t)+' sn':''
+if(clock&&!duration)clock.textContent=instance.status?.()??(endless?'∞  '+Math.floor(g.t)+' sn':'')
 if(clock&&duration){clock.textContent=Math.max(0,Math.ceil(duration-g.t))+' sn';if(g.t>=duration)done=done||'Süre doldu!'}
 c.save();c.clearRect(0,0,360,480);instance.draw();c.restore()
 

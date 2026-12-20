@@ -29,6 +29,8 @@ Arka plan seviyesi sabittir. Dişli menüsünden dans müziği, rakun sesi ve ef
 
 Oyunlar sekmesinde 13 aksiyon oyunu, 14 bulmaca ve beceri oyunu, 4 spor oyunu, 5 yaratıcı etkinlik ve 3 bonus oyun var. Hepsi baştan açık. Kartları kaydırabilir veya kategoriye dokunabilirsin. Oda simgesi doğrudan Mimi'ye döner. Oyun kolu veya çarpı simgesi oyun listesine götürür.
 
+Minik Araba’da yoldaki altınlar ve başarılı inişler garaja gelir. Üst çubuk toplam birikimi, araç göstergesi bu turdaki kazancı gösterir. Bir parçanın fiyatına dokunarak veya 1–4 tuşlarıyla yükselt. Enter ile yola çık. Sağ ok gaz, sol ok fren ve geri vites, boşluk roket. Roket yeniden dolunca tekrar kullanılabilir. Altın ve parçalar sadece bu mini oyuna aittir ve bu tarayıcıda saklanır.
+
 Nilüfer Zıplaması, Orman Koşusu, Minik Araba, Minik Balık, Hediye Kulesi ve diğer hayatta kalma oyunlarında süre sınırı yok. Minik Balık’ta boyunu ikiye katladığında bölge değişir. Bulmacaların, Şeker Tuğlaları ve Mini Bilardo’nun beşer seviyesi var. Yalnızca hedef tamamlandığında seviye yükselir. Rakun Hafızası sırasıyla 6, 10, 12, 16 ve 20 kartla oynanır. Rekorlar ve ilerleme bu tarayıcıda saklanır.
 
 Atölyeler serbesttir. Fotoğrafta farklı pozları Yeniden çek ile deneyebilirsin. Yalnız son fotoğraf tutulur. Pastanı, buketini veya son fotoğrafını sonuç ekranındaki Resmi indir ile PNG olarak kaydedebilirsin. Müzik Odası'ndaki Kaydet, çaldığın tuşları o tur için hatırlar. Mikrofon kullanmaz.
