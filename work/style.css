@@ -1,6 +1,18 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{font-family:Nunito,"Segoe UI",sans-serif;color:#693e64;background:#ffd7e4;font-weight:900;--x:max(20px,env(safe-area-inset-left));--y:max(18px,env(safe-area-inset-top));--bottom:max(18px,env(safe-area-inset-bottom));--candy:inset 0 3px 0 white,0 4px 0 #e6adad,0 8px 16px #80385438}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;touch-action:manipulation;user-select:none;overscroll-behavior:none}
+html,body,body *{
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+canvas,img,svg{-webkit-user-drag:none}
+body input:not([type=range]),body textarea,body [contenteditable=true],body [contenteditable=true] *{
+  -webkit-touch-callout:default;
+  -webkit-user-select:text;
+  user-select:text;
+}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;transition:transform .17s ease,filter .2s;padding:0}
 button:focus-visible{outline:4px solid #9e65dc;outline-offset:3px}

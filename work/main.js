@@ -9,6 +9,13 @@ import {icon} from './icons'
 import {audio} from './audio'
 import candy from './heart.json'
 const $=id=>document.getElementById(id)
+// Suppress long-press selection without cancelling normal taps, swipes or menu scrolling.
+function guardGameSurface(e){
+ if(e.target.closest?.('input,textarea,select,[contenteditable=true]'))return
+ if(e.type==='contextmenu'&&e.pointerType!=='touch'&&!navigator.maxTouchPoints)return
+ e.preventDefault()
+}
+for(const type of ['selectstart','contextmenu','dragstart'])document.addEventListener(type,guardGameSurface,true)
 const state={name:'Mimi',bow:'pink',hat:'none',outfit:'none',accessory:'none',shoes:'none',frames:'none',sound:true,love:0,danceVol:30,petVol:32,fxVol:38}
 const template=document.documentElement.cloneNode(true)
 const gift=JSON.parse(decodeURIComponent(template.dataset.gift||'%7B%7D'))

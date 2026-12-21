@@ -127,3 +127,15 @@ body:has(#game .playing,#game .mp-main) #pauseGame{display:flex}
 
 #game .mp-main .mp-grid:not(.mp-deck){width:min(98cqw,98cqh)}
 #game .mp-main .mp-deck{width:min(98cqw,calc(96cqh * var(--ratio)))}
+
+/* Use the free space above and below the board without covering the HUD or home indicator. */
+@media (orientation:portrait) and (any-pointer:coarse), (orientation:portrait) and (max-width:540px){
+ #game #arcade.playing .arena{
+   --room:calc(var(--vh) - 94px);
+   width:min(var(--vw),calc(var(--room) * .75));
+   height:min(var(--room),calc(var(--vw) * 1.51));
+   aspect-ratio:auto;
+ }
+ #game .mp-main .mp-grid:not(.mp-deck){height:min(96cqh,112cqw)}
+ #game .mp-main .mp-deck{height:min(96cqh,calc(112cqw / var(--ratio)))}
+}
