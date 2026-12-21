@@ -1,4 +1,4 @@
-import { icon } from './icons.js';
+import { icon, lifeMeter } from './icons.js';
 import { art } from './art.js';
 import { drawCover } from './covers.js';
 
@@ -126,7 +126,7 @@ export function startGame(key,host,api){
   const get=sel=>root.querySelector(sel);
   const memory=key==='cards';
   const format=x=>x+(memory?' hamle':' puan');
-  let points,clock,field,hud,frame,control,time,update;
+  let showLives,points,clock,field,hud,frame,control,time,update;
   function stop(){cancelAnimationFrame(frame);control?.abort()}
   function box(done){
     stop();
@@ -184,7 +184,7 @@ export function startGame(key,host,api){
     lives=3;points=time=0;control=new AbortController();
     root.innerHTML='<div class="mp-main"><div class="mp-row"><div class="mp-pill">'+icon(logo)+'<span>0</span></div><div class="mp-pill mp-clock"></div>'+close+'</div><div class="mp-area"></div></div>';
     hud=get('.mp-pill span');clock=get('.mp-clock');field=get('.mp-area');
-    if(risk)clock.insertAdjacentHTML("beforebegin",'<b class="mp-lifes">♥ 3</b>')
+    if(risk||sequence){showLives=lifeMeter(clock);showLives(lives)}
     if(memory||sequence)clock.insertAdjacentHTML('beforebegin','<strong class="lv">Sv. '+level+'</strong>')
     get('.mp-close').onclick=api.exit;
     update={berry,cards,catch:catchHearts,rhythm,bubble}[key]();
@@ -232,7 +232,7 @@ export function startGame(key,host,api){
         h.node.style.top=h.y+'%';
         if(h.y<line-3)return true;
         if(h.y<line+8 && Math.abs(x-h.left)<14){
-          if(h.danger){get('.mp-lifes').textContent='♥ '+(--lives);add(-1,h.left,line,'−1 ♥')}else add(h.gold?2:1,h.left,line);
+          if(h.danger){showLives(--lives);add(-1,h.left,line,'−1 ♥')}else add(h.gold?2:1,h.left,line);
         }else if(h.y<115)return true;
         h.node.remove();return false;
       });
@@ -246,7 +246,7 @@ export function startGame(key,host,api){
       clear(el);
       el.onclick=()=>{
         if(!el.className)return;
-        if(el.className==='bomb'){get('.mp-lifes').textContent='♥ '+(--lives);add(-1,...coords(el),'−1 ♥')}
+        if(el.className==='bomb'){showLives(--lives);add(-1,...coords(el),'−1 ♥')}
         else add(el.className==='ripe'?1:-1,...coords(el));
         clear(el);
       };
@@ -322,15 +322,15 @@ function bubble(){
         pool.forEach((el,i)=>{el.dataset.face=layout[i];el.ariaLabel=labels[faces.indexOf(layout[i])];el.innerHTML=icon(layout[i])})
       }
       pattern.innerHTML=chain.map(s=>'<span>'+icon(s)+'</span>').join('')
-      status.textContent=round+'/2  •  Sırayı aklında tut'
-      clock.textContent='♥ '+lives
+      status.textContent=round+'/2  •  İzle'
+      showLives(lives)
       pool.forEach(el=>el.disabled=true)
     }
     roll()
     pool.forEach(el=>el.onclick=()=>{
       if(mode!=='play')return
       if(el.dataset.face!==chain[index]){
-        lives--;clock.textContent='♥ '+lives;mode='retry';until=time+.86
+        lives--;showLives(lives);mode='retry';until=time+.86
         status.textContent=lives?'Bir daha izle':'Canın kalmadı'
         api.sound('miss');pattern.children[index].textContent='×';return
       }
@@ -346,7 +346,7 @@ function bubble(){
         const n=Math.min(chain.length,Math.max(0,1+Math.floor((time-start-1.8)/.36)))
         while(hidden<n){const node=pattern.children[hidden++];node.innerHTML='';node.style.opacity=.65}
         if(hidden===chain.length){
-          status.textContent=round+'/2  •  Şimdi sırayla patlat'
+          status.textContent=round+'/2  •  Sıra sende'
           mode='play';pattern.children[0].className='next';pool.forEach(el=>el.disabled=false)
           api.tone(672,.15)
         }

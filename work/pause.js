@@ -15,6 +15,12 @@ export function pauseMenu(host,state,save,snd,leave){
    host.inert=true
    panel.innerHTML='<h2>Oyun duraklatıldı</h2><button id="carry">▶ Devam et</button><button id="listGames">Oyunlara dön</button><button id="goRoom">Ana odaya dön</button><button id="options">Ayarlar</button><div hidden></div>'
    const el=s=>panel.querySelector(s)
+   const hint=host.querySelector('.playing .hint')?.textContent
+   if(hint){
+     const tip=document.createElement('p')
+     tip.textContent=hint
+     el('h2').after(tip)
+   }
    el('#carry').onclick=resume
    el('#listGames').onclick=()=>leave(false)
    el('#goRoom').onclick=()=>leave(true)

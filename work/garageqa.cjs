@@ -29,7 +29,8 @@ const step=n=>page.evaluate(n=>window.step(n),n)
 const data=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key)
 const touch=async pts=>{
 const b=await page.locator('.arena canvas').boundingBox()
-return pts.map(([x,y],id)=>({x:b.x+x*b.width/360,y:b.y+y*b.height/480,id}))
+const offset=await page.locator(".arena canvas").evaluate(el=>el.getContext("2d").getTransform().f/2)
+return pts.map(([x,y],id)=>({x:b.x+x*b.width/360,y:b.y+(y+offset)*b.width/360,id}))
 }
 const tap=async(x,y)=>{const [p]=await touch([[x,y]]);await page.touchscreen.tap(p.x,p.y);await step(1)}
 await step(2);await snap('road0')

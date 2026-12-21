@@ -20,7 +20,7 @@ function btn(x,y,w,h,txt,active=false,size=15){
 }
 function capture(height=320){
  const picture=document.createElement('canvas');picture.width=720;picture.height=height*2
- picture.getContext('2d').drawImage(c.canvas,0,0)
+ picture.getContext('2d').drawImage(c.canvas,-g.side*2,-g.above*2)
  return picture.toDataURL()
 }
 function flower(x,y,j,size=1,angle=0){
@@ -231,7 +231,7 @@ return {draw(){
  if(x<168){if(still){still=null;shot=null;g.hint('Poz verdir, sonra fotoğrafını çek')}else style=(style+1)%3;note(310);return}
  if(still){g.end('Bir hatıra!');return}
  if(!g.photo())return
- still=document.createElement('canvas');still.width=720;still.height=764;still.getContext('2d').drawImage(c.canvas,0,0)
+ still=document.createElement('canvas');still.width=720;still.height=764;still.getContext('2d').drawImage(c.canvas,-g.side*2,-g.above*2)
  shot=still.toDataURL();flash=1;posesTried.add(pose);g.add(1,180,194);g.tone(980,.095,'triangle',100);g.hint(posesTried.size>=level?'Tamam ile fotoğrafını saklayabilirsin':posesTried.size+' / '+level+' poz • Başka bir pozla yeniden çek')
  },goal(){return posesTried.size>=level},finish(){if(!shot){g.hint('Önce fotoğrafını çek');return}g.end('Bir hatıra!')},image:()=>shot}
 }

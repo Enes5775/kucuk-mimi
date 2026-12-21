@@ -31,7 +31,7 @@ const result=await page.evaluate(paths=>{
 click('.arcprimary');step()
 const el=get('.arena canvas'),r=el.getBoundingClientRect(),n=Math.sqrt(paths.flat().length),d=324/n
 el.setPointerCapture=()=>{}
-function send(type,i){el.dispatchEvent(new PointerEvent('pointer'+type,{pointerId:1,clientX:r.left+(18+(i%n+.5)*d)*r.width/360,clientY:r.top+(80+(Math.floor(i/n)+.5)*d)*r.height/480,buttons:type==='up'?0:1,pointerType:'touch',bubbles:true}))}
+function send(type,i){el.dispatchEvent(new PointerEvent('pointer'+type,{pointerId:1,clientX:r.left+(18+(i%n+.5)*d)*r.width/360,clientY:r.top+((80+(Math.floor(i/n)+.5)*d)*2+el.getContext("2d").getTransform().f)*r.height/el.height,buttons:type==='up'?0:1,pointerType:'touch',bubbles:true}))}
 for(let path of paths){send('down',path[0]);path.slice(1).forEach(i=>send('move',i));send('up',path.at(-1))}
 step(6)
 return [get('h3')?.innerText,localStorage.getItem('kucuk-mimi.tier.22.v2')]

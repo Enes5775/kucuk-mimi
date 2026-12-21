@@ -71,14 +71,9 @@ function chances(g){
     draw(){
       if(flash>g.t){
         g.c.fillStyle='rgba(255,69,85,'+(flash-g.t)*.45+')'
-        g.c.fillRect(0,0,360,480)
+        g.c.fillRect(-g.side,-g.above,360+2*g.side,480+g.above+g.below)
       }
-      g.round(124,8,112,33,17,'#ffffffbb')
-      for(let i=0;i<3;i++){
-        g.c.globalAlpha=i<lives?1:.22
-        g.item('heart',147+33*i,24,25)
-      }
-      g.c.globalAlpha=1
+      g.lives=lives
     },
     get hurt(){return flash>g.t}
   }
@@ -153,7 +148,7 @@ function slice(g){
     oval(c,-15,-17,7,3,'#ffffffaa',-.68);c.restore()
   }
   return {
-    status:()=>frost?'Buz • Yavaş çekim':double?'Altın • ×2':sliced+' meyve',
+    status:()=>frost?'Buz':double?'×2':'',
     down(x,y){finger={x,y,t:g.t};trail.length=combo=0},move:swipe,up(x,y){swipe(x,y);finger=null},
     update(dt){
       double=Math.max(0,double-dt);frost=Math.max(0,frost-dt)
@@ -168,8 +163,8 @@ function slice(g){
           const x=(i+.5)*360/total+rand(-7,7)
           const kind=pick(Object.keys(taste))
           const special=i!==bomb&&++serial%9===0?(serial%18?'gold':'ice'):null
-          const gravity=840*speed*speed,y=525+rand(0,50)
-          fruit.push({kind,special,bomb:i===bomb,col:taste[kind],x,y,vx:((180-x)*.1+rand(-16,16))*speed,vy:-Math.sqrt(2*gravity*(y-rand(88,240))),gravity,r:kind==='melon'?32:rand(25,30),spin:rand(-2,2),ang:0})
+          const gravity=840*speed*speed,y=525+g.below+rand(0,50)
+          fruit.push({kind,special,bomb:i===bomb,col:taste[kind],x,y,vx:((180-x)*.1+rand(-16,16))*speed,vy:-Math.sqrt(2*gravity*(y-rand(88+g.hudY*.55,240))),gravity,r:kind==='melon'?32:rand(25,30),spin:rand(-2,2),ang:0})
         }
         next=g.t+1.9-.84*tempo
         g.tone(181,.13,'sine',398)
@@ -179,16 +174,16 @@ function slice(g){
         f.x+=f.vx*dt;f.vy+=(f.gravity||580)*dt;f.y+=f.vy*dt
         if(arr===fruit)f.ang+=f.spin*dt
         else f.life-=dt
-        if(arr===fruit&&!f.cut&&!f.bomb&&f.y>512&&f.vy>0)life.miss(f.x,450)
-        if(arr===fruit&&f.cut||f.life<=0||f.y>512&&f.vy>0)arr.splice(i,1)
+        if(arr===fruit&&!f.cut&&!f.bomb&&f.y>512+g.below&&f.vy>0)life.miss(f.x,450)
+        if(arr===fruit&&f.cut||f.life<=0||f.y>512+g.below&&f.vy>0)arr.splice(i,1)
       }
       while(trail.length&&trail[0].t<g.t-.15)trail.shift()
       if(combo>1&&g.t-last>.94){g.hint('Meyveleri kes, bombalara dokunma!');combo=0}
     },
     draw(){
       g.sky('garden')
-      g.pet(45,431+sin(g.t*2)*4,70,life.hurt?'sad':g.t-last<.5?'wow':'happy')
-      g.round(-10,451,380,50,10,'#d98666');g.round(-10,451,380,10,6,'#ffca8b')
+      g.pet(45,431+g.extraY+sin(g.t*2)*4,70,life.hurt?'sad':g.t-last<.5?'wow':'happy')
+      g.round(-10-g.side,451+g.extraY,380+2*g.side,50+g.below,10,'#d98666');g.round(-10-g.side,451+g.extraY,380+2*g.side,10,6,'#ffca8b')
       for(const p of juice)oval(c,p.x,p.y,p.r*Math.min(1,p.life*5),p.r*.58,p.col,Math.atan2(p.vy,p.vx))
       for(const f of halves){
         const r=f.r
@@ -234,21 +229,21 @@ function party(g){
         const bomb=count>4&&!star&&!balls.at(-1)?.bomb&&Math.random()<.19+.1*tempo
         const lanes=[51,137,223,309].filter(x=>balls.every(b=>b.start!==x||b.y<335))
         const x=pick(lanes.length?lanes:[51,137,223,309])
-        balls.push({x,start:x,y:532,v:rand(108,125)+tempo*128,r:star?23:rand(24,30),a:rand(0,tau),drift:9,col:star?'#ffd75b':pick(colors),star,bomb})
+        balls.push({x,start:x,y:532+g.below,v:rand(108,125)+tempo*128,r:star?23:rand(24,30),a:rand(0,tau),drift:9,col:star?'#ffd75b':pick(colors),star,bomb})
         next=g.t+.65-tempo*.34
       }
       for(const b of balls){b.y-=dt*b.v;b.x=b.start+sin(g.t*2+b.a)*b.drift}
       for(const p of confetti){p.vy+=516*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}
       while(confetti.length&&confetti[0].life<=0)confetti.shift()
-      for(let i=balls.length-1;i>=0;i--)if(balls[i].y<-40){
+      for(let i=balls.length-1;i>=0;i--)if(balls[i].y<-40-g.above){
         const b=balls.splice(i,1)[0]
         if(!b.bomb)life.miss(b.x,20)
       }
     },
     draw(){
-      g.sky('sky');g.pet(179,449+sin(g.t*3)*5,86,life.hurt?'sad':'wow')
+      g.sky('sky');g.pet(179,449+g.extraY+sin(g.t*3)*5,86,life.hurt?'sad':'wow')
       for(let i=0;i<10;i++){
-        const x=i*36,y=10+20*sin(x*Math.PI/360)
+        const x=i*36,y=10+g.hudY+20*sin(x*Math.PI/360)
         path(c,[x,y,x+18+sin(i+g.t*3)*5,y+27,x+36,y+6*cos(x/114)],colors[i%6],1,true)
       }
       life.draw()
@@ -330,7 +325,7 @@ function tower(g){
     draw(){
       g.sky('night')
       c.save();c.translate(0,cam+sin(shake*49)*shake*18)
-      g.round(-5,428,370,78,14,'#b7a5ef')
+      g.round(-5-g.side,428,370+2*g.side,78+g.below,14,'#b7a5ef')
       g.pet(42,391,70,'happy')
       for(const b of [...stack,...offcuts])parcel(b)
       if(!box.vy){
@@ -338,7 +333,7 @@ function tower(g){
         g.item('star',box.x,box.y-8,25)
       }
       parcel(box);c.restore()
-      for(let i=0;i<lives;i++)g.item('heart',22+i*25,21,23)
+      g.lives=lives
     }
   }
 }
@@ -440,9 +435,9 @@ function bricks(g){
     },
     draw(){
       g.sky('candy')
-      cap(g,291,24,'Dalga '+wave,108)
-      if(ready)cap(g,180,331,'Hazır mısın?',133)
-      for(let i=0;i<lives;i++)g.item('heart',22+i*25,23,22)
+      g.counter='Dalga '+wave
+
+      g.lives=lives
       for(const b of tiles){
         g.round(b.x,b.y+3,51,24,8,'#994a793d')
         g.round(b.x,b.y,51,24,8,b.col,'#fff',1.4)
@@ -496,8 +491,8 @@ function hoops(g){
     },
     draw(){
       g.sky('sunset')
-      g.round(-5,326,370,165,8,'#e5a175')
-      for(let i=0;i<10;i++)path(c,[i*44-18,480,80+i*22,326],'#cb815f',1.3)
+      g.round(-5-g.side,326,370+2*g.side,165+g.below,8,'#e5a175')
+      for(let i=0;i<10;i++)path(c,[i*44-18,480+g.below,80+i*22,326],'#cb815f',1.3)
       oval(c,180,396,157,45,'#ffd6a9')
       g.round(hoop-6,H-100,12,229,4,'#956a9c')
       g.round(hoop-62,H-90,124,89,10,'#fff5ed','#ec7494',5)
@@ -547,7 +542,7 @@ function penalty(g){
     },
     draw(){
       g.sky('garden')
-      for(let i=0;i<9;i++)g.round(-2,211+30*i,364,31,0,i%2?'#81ce8a':'#76c784')
+      for(let i=0;i<9+g.below/30;i++)g.round(-2-g.side,211+30*i,364+2*g.side,31,0,i%2?'#81ce8a':'#76c784')
       path(c,[32,220,-18,349,378,349,328,220],'#fff9',3)
       g.round(29,86,302,155,4,'#439687','#fff',9)
       for(let i=1;i<15;i++)path(c,[30+i*20,90,30+i*20,236],'#fff7',1.4)
@@ -619,7 +614,7 @@ function volley(g){
     },
     draw(){
       g.sky('sea')
-      g.round(-10,329,380,164,16,'#ffdfa0')
+      g.round(-10-g.side,329,380+2*g.side,164+g.below,16,'#ffdfa0')
       for(let i=0;i<27;i++)oval(c,12+i*83%344,352+i*41%120,3,1.8,'#eeb675')
       path(c,[13,346,346,346,346,432,13,432,13,346],'#fffffd',3)
       g.round(175,286,10,143,5,'#824d92');g.round(169,283,22,9,4,'#fff')
@@ -744,4 +739,3 @@ function pool(g){
     }
   }
 }
-

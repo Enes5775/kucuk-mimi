@@ -109,7 +109,7 @@ const shopKey='kucuk-mimi.road.garage.1'
    }
  }
  function showroom(){
-   round(0,0,360,480,0,grad(0,480,'#a8e7fb','#ffedf0','#ffcee1'))
+   round(-g.side,-g.above,360+2*g.side,480+g.above+g.below,0,grad(0,480,'#a8e7fb','#ffedf0','#ffcee1'))
    for(let i=0;i<10;i++)round(i*40-18,0,18,154,0,'#ffffff22')
    for(let i=0;i<2;i++){
      const u=44+i*272
@@ -122,7 +122,7 @@ const shopKey='kucuk-mimi.road.garage.1'
    round(11,10,123,32,16,cream);text('Mini Garaj',72,27,17,ink)
    round(220,10,128,32,16,ink);coin(240,25,11);text(wallet+' altın',292,27,15,cream)
    c.save();c.translate(186,85+sin(g.t*3)*1.4);c.scale(1.36,1.36);body();c.restore()
-   round(0,130,360,355,20,'#fff6f4')
+   round(-g.side,130,360+2*g.side,355+g.below,20,'#fff6f4')
    text(timer>0?notice:record?'En iyi mesafe  •  '+record+' m':'Yolda altın topla, arabanı geliştir',180,145,14,ink)
    for(let i=0;i<6;i++){
      const top=160+i*42,l=levels[i],price=costs[l],canBuy=wallet>=price
@@ -290,16 +290,16 @@ const shopKey='kucuk-mimi.road.garage.1'
    c.save();c.translate(px,py);c.rotate(angle);fn();c.restore()
  }
  function layer(start,amount,tint){
-   c.beginPath();c.moveTo(-4,480)
-   for(let i=-4;i<370;i+=6){
+   c.beginPath();c.moveTo(-4-g.side,480+g.below)
+   for(let i=-4-g.side;i<370+g.side;i+=6){
      const u=i+x*amount
      c.lineTo(i,start+28*sin(u*.017)+10*cos(.032*u)-cam*amount*.3)
    }
-   c.lineTo(370,480);c.fillStyle=tint;c.fill()
+   c.lineTo(370+g.side,480+g.below);c.fillStyle=tint;c.fill()
  }
  function scenery(){
    const dusk=zone()===1,snow=zone()===2
-   round(0,0,360,480,0,grad(0,320,...(snow?['#727dbc','#bddeff','#f6fbff']:dusk?['#909de2','#ffbdba','#ffe190']:['#69c6f5','#c2eeff','#fff5cb'])))
+   round(-g.side,-g.above,360+2*g.side,480+g.above+g.below,0,grad(0,320,...(snow?['#727dbc','#bddeff','#f6fbff']:dusk?['#909de2','#ffbdba','#ffe190']:['#69c6f5','#c2eeff','#fff5cb'])))
    circle(269,110,44,'#fff7db44');circle(269,110,33,'#fff7db77');circle(269,110,26,'#fff6b4')
    for(let i=0;i<3;i++){
      const u=410-((i*167+x*.073+g.t*5)%510),v=94+35*i
@@ -309,7 +309,7 @@ const shopKey='kucuk-mimi.road.garage.1'
    layer(229,.31,dusk?'#9b85ba':'#66b5a8')
    layer(272,.52,dusk?'#7c78a3':'#4c9d8f')
    c.save();c.translate(95,288);c.scale(zoom,zoom);c.translate(-95,-288)
-   for(let i=floor((x-230)/131);i*131<x+550;i++){
+   for(let i=floor((x-230-g.side/zoom)/131);i*131<x+550+g.side/zoom;i++){
      const u=i*131+22*sin(i*12),px=X(u),py=Y(h(u)),t=29+11*sin(i*4)
      round(px-4,py-54,8,65,4,'#906352')
      ellipse(px,py-40,22,t,dusk?'#ca7d98':'#529359')
@@ -317,12 +317,12 @@ const shopKey='kucuk-mimi.road.garage.1'
      ellipse(px-8,py-50-t*.54,8,4,'#ffffff5a',-.66)
      for(let j=0;j<3;j++)circle(px-9+j*9,py-46+7*sin(j*3.9+i),3.3,'#ffdf83')
    }
-   const roadLine=[]
-   for(let u=-110;u<=575;u+=4)roadLine.push(Y(h(x+u-95)))
+   const roadLine=[],margin=4*Math.ceil(g.side/(4*zoom))
+   for(let u=-110-margin;u<=575+margin;u+=4)roadLine.push(Y(h(x+u-95)))
    for(const [dy,col] of [[0,'#794357'],[3,'#ae6452'],[7,'#ffd791'],[13,'#efaa70'],[16,'#8dc958'],[22,'#639648'],[25,'#be7054']]){
-     c.beginPath();c.moveTo(-110,690)
-     for(let i=0;i<roadLine.length;i++)c.lineTo(i*4-110,roadLine[i]+dy)
-     c.lineTo(575,690);c.fillStyle=snow&&dy===3?'#f3fcff':snow&&dy===16?'#a6d4ea':col;c.fill()
+     c.beginPath();c.moveTo(-110-margin,690+g.below*2)
+     for(let i=0;i<roadLine.length;i++)c.lineTo(i*4-110-margin,roadLine[i]+dy)
+     c.lineTo(575+margin,690+g.below*2);c.fillStyle=snow&&dy===3?'#f3fcff':snow&&dy===16?'#a6d4ea':col;c.fill()
    }
    for(let i=floor((x-220)/26);i*26<x+530;i++){
      const u=i*26
@@ -422,10 +422,10 @@ const shopKey='kucuk-mimi.road.garage.1'
    for(let i=0;i<9;i++)round(154+6*i,381,4,4,1,i<rpm*9?(i>=7?pink:'#77eed1'):'#87768a')
    if(!started){
      if(record){round(94,88,172,31,15,cream);text('En iyi  '+record+' m',180,104,15,ink)}
-     round(96,316,168,31,15,cream);text('Gazı basılı tut →',180,332,15)
+
    }
  }
- return {dispose,down,key,multi:true,status:()=>garage?'Garaj':wallet+' altın',move(u,b,id=1){if(pointers.has(id))pointers.set(id,u<180?-1:1)},up(u,b,id=1){pointers.delete(id)},blur(){pointers.clear();keys.clear()},
+ return {dispose,down,key,multi:true,status:()=>garage?'':wallet+' altın',move(u,b,id=1){if(pointers.has(id))pointers.set(id,u<180?-1:1)},up(u,b,id=1){pointers.delete(id)},blur(){pointers.clear();keys.clear()},
    update(dt){
      timer=max(0,timer-dt);if(garage)return
      const p=input()

@@ -68,15 +68,17 @@ export function art(c){
  }
  const colors={sky:['#85cdfb','#dfedff','#ffdcdc'],ocean:['#75f2e4','#3aa6d2','#474bab'],forest:['#84dfcb','#d6ef94','#429783'],sunset:['#ae9dfe','#ffb5b8','#ffe090'],night:['#5547a8','#8f73d8','#ef9dc3'],garden:['#77d8ff','#fff9c3','#a0d679'],candy:['#f7b8da','#ffe4cf','#c8baff'],sea:['#78d9ff','#b9f6ff','#50cbbc']}
  function sky(theme='sky'){
- const time=this?.t||0
- c.fillStyle=grad(0,480,...(colors[theme]||colors.sky));c.fillRect(0,0,360,480)
+ const side=this?.side||0,time=this?.t||0,top=-(this?.above||0),bottom=480+(this?.below||0)
+ c.fillStyle=grad(top,bottom,...(colors[theme]||colors.sky));c.fillRect(-side,top,360+2*side,bottom-top)
  if(theme==='ocean'||theme==='night'||theme==='candy'){
- for(let i=0;i<35;i++){
- let x=(i*83+7*Math.sin(i+time))%360,y=((i*79-time*(4+i%6))%500+500)%500-10
+ for(let i=0;i<35+(bottom-top-480)/14+side/6;i++){
+ let x=(i*83+7*Math.sin(i+time))%(360+side*2)-side,y=top+((i*79-time*(4+i%6))%(bottom-top+20)+bottom-top+20)%(bottom-top+20)-10
  if(theme==='ocean')circle(x,y,3+i%9,'#ffffff22','#ffffff63',1.4)
  else circle(x,y,1.5+i%3,'#ffffff70')
  }
  }else{
+ for(let i=0;i<side/135;i++)for(const sign of [-1,1])item('cloud',180+sign*(265+135*i+19*Math.sin(i+time*.39)),86+((i+1)*79+sign*41)%170,88)
+ if(top<-55)item('cloud',92+Math.sin(time*.25)*50,top*.48,96)
  circle(286,68,40,'#fffcda70');circle(286,68,32,'#fff8cb')
  c.globalAlpha=.65
  for(let i=0;i<6;i++)item('cloud',(i*103+time*(4+i))%530-85,45+(i*69)%280,66+i*10)
@@ -84,8 +86,8 @@ export function art(c){
  }
  if(['forest','garden','sea'].includes(theme))for(let k=0;k<3;k++){
  c.fillStyle=(theme==='sea'?['#6de1f8','#32bbdf','#32a3d4']:['#afdc88','#8ad484','#64b788'])[k]
- c.beginPath();c.moveTo(0,480);for(let x=0;x<=365;x+=5)c.lineTo(x,263+k*69+Math.sin(x/57+3*k+time*.34)*19)
- c.lineTo(360,480);c.fill()
+ c.beginPath();c.moveTo(-side,bottom);for(let x=-side;x<=365+side;x+=5)c.lineTo(x,263+k*69+Math.sin(x/57+3*k+time*.34)*19)
+ c.lineTo(360+side,bottom);c.fill()
  }
  }
  return {round,circle,ellipse,text,pet,item,sky,grad,path}

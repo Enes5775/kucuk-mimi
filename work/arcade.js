@@ -1,7 +1,7 @@
 import {recipe} from './recipe'
 import {cookies} from './cookies'
 import {art} from './art'
-import {icon} from './icons'
+import {icon,lifeMeter} from './icons'
 import {motion,help as m} from './motion'
 import {logic,help as l} from './logic'
 import {sports,help as s} from './sports'
@@ -145,12 +145,13 @@ stop();ended=false;shot=null;control=new AbortController()
 duration=creative||endless||id===21||id===22?0:id===31?90+10*(level-1):puzzle?60+5*(level-1):45
 let failed=false,done='',particles=[],hold=null
 api.sound('tap')
-root.className='playing';root.innerHTML=title+'<div class="arcbar"><div>'+icon(creative?'heart':'star')+'<b>0</b></div>'+(creative?'<button class="finish">Bitir ✓</button>':'<span></span>')+'</div><div class="arena"><canvas width="720" height="960"></canvas></div><div class="hint"></div>'
+root.className='playing';root.innerHTML=title+'<div class="arcbar"><div class="points">'+icon(creative?'heart':'star')+'<b>0</b></div>'+(creative?'<button class="finish">Bitir ✓</button>':'<span></span>')+'</div><div class="arena"><canvas width="720" height="960"></canvas></div><div class="hint"></div>'
 controls()
+if(creative||id===9)root.querySelector('.points').hidden=true
 if(puzzle)root.querySelector('.arcbar').firstElementChild.insertAdjacentHTML('afterend','<strong class="lv">Sv. '+level+' / '+cap(id)+'</strong>')
 const canvas=root.querySelector('canvas'),c=canvas.getContext('2d'),label=root.querySelector('b'),clock=root.querySelector('.arcbar span'),hint=root.querySelector('.hint')
-c.scale(2,2);c.lineJoin=c.lineCap='round'
-const g={...art(c),c,campaign:puzzle,level,t:0,score:0,tone:api.tone,pose:api.act,photo:api.photo,name:api.name,
+let showLives
+const g={...art(c),c,above:0,below:0,side:0,campaign:puzzle,level,t:0,score:0,tone:api.tone,pose:api.act,photo:api.photo,name:api.name,
  add(n,x=180,y=180){
  g.score=Math.max(0,g.score+n);label.textContent=g.score
  if(n)particles.push({x,y,age:0,vx:0,vy:-52,n})
@@ -158,16 +159,40 @@ const g={...art(c),c,campaign:puzzle,level,t:0,score:0,tone:api.tone,pose:api.ac
  burst(x,y,color='#ffa833'){for(let j=0;j<9;j++)particles.push({x,y,age:0,vx:Math.sin(7*j)*75,vy:Math.cos(7*j)*75-45,color})}
 }
 if(endless)bank=()=>{if(!done&&g.score>+best)try{localStorage.setItem(store+(id===21&&puzzle?'.map.':'.')+level,g.score)}catch{}}
-instance=factory(id)(id,g)
 if(creative)root.querySelector('.finish').onclick=()=>{if(instance.finish)instance.finish();else g.end('Harika oldu!')}
 const signal=control.signal
+// A single pixel scale preserves circles. The extra height is world space.
+function fitView(){
+ const box=canvas.getBoundingClientRect()
+ if(!box.width||!box.height)return
+ const padding=getComputedStyle(root)
+ const top=parseFloat(padding.paddingTop),bottom=parseFloat(padding.paddingBottom)
+ const wide=box.width/box.height>=1.25
+ // World units stay square in both orientations. Allow a clear path for the HUD.
+ const scale=Math.min((box.width-parseFloat(padding.paddingLeft)-parseFloat(padding.paddingRight))/360,
+   (box.height-top-bottom-(wide?0:58))/480)
+ if(scale<=0)return
+ const w=Math.max(720,Math.round(box.width*2/scale)),h=Math.max(960,Math.round(box.height*2/scale))
+ const shift=Math.round(Math.min(h-960,Math.max(0,(h-960)/2+(top-bottom+(wide?0:54))/scale)))
+ if(canvas.width!==w)canvas.width=w
+ if(canvas.height!==h)canvas.height=h
+ g.above=shift/2;g.below=(h-960-shift)/2;g.side=(w-720)/4
+ g.hudY=Math.min(0,(top+(wide?0:54))/scale-g.above)
+ g.extraY=Math.max(0,g.below-(bottom+16)/scale)
+ c.setTransform(2,0,0,2,2*g.side,shift);c.lineJoin=c.lineCap='round'
+}
+const observer=new ResizeObserver(fitView)
+observer.observe(canvas);signal.addEventListener('abort',()=>observer.disconnect(),{once:true})
+fitView()
+instance=factory(id)(id,g)
 function handle(e){
  if(ended||done||!instance)return
  const type=e.type.slice(7)
  if(type==='down'){if(hold!=null&&!instance.multi)return;hold=e.pointerId;canvas.setPointerCapture(hold)}
  if(!instance.multi&&hold!==e.pointerId&&!(type==='move'&&e.pointerType==='mouse'&&hold==null))return
- const box=canvas.getBoundingClientRect(),x=Math.max(0,Math.min(360,(e.clientX-box.left)*360/box.width)),y=Math.max(0,Math.min(480,(e.clientY-box.top)*480/box.height))
+ const box=canvas.getBoundingClientRect(),rawX=(e.clientX-box.left)*canvas.width/(2*box.width)-g.side,x=Math.max(0,Math.min(360,rawX)),y=(e.clientY-box.top)*canvas.height/(2*box.height)-g.above
  if(type==='up'||type==='cancel')hold=null
+ if(type==='down'&&(rawX<0||rawX>=360||y<0||y>=480)&&![1,2,3,4,5,6,7,8,9,10,11,12,13,23,24].includes(id)){hold=null;return}
  instance[type==='cancel'?'up':type]?.(x,y,e.pointerId)
  e.preventDefault()
 }
@@ -183,12 +208,13 @@ if(ended)return
 if(host.inert){prev=now;frame=requestAnimationFrame(loop);return}
 let dt=document.hidden?0:Math.max(0,Math.min((now-prev)/1000,.18));prev=now
 for(let left=dt;left>0&&!done;left-=.02){const step=Math.min(.02,left);g.t+=step;instance.update?.(step)}
+c.save();c.clearRect(-g.side,-g.above,canvas.width/2,canvas.height/2);instance.draw();c.restore()
 if(clock){
- const value=duration?Math.max(0,Math.ceil(duration-g.t))+' sn':instance.status?.()??(endless?'∞ Sonsuz':'')
+ const value=duration?Math.max(0,Math.ceil(duration-g.t))+' sn':g.counter??instance.status?.()??''
  if(clock.textContent!==value)clock.textContent=value
  if(duration&&g.t>=duration)done=done||'Süre doldu!'
 }
-c.save();c.clearRect(0,0,360,480);instance.draw();c.restore()
+if(g.lives!=null){showLives??=lifeMeter(clock);showLives(g.lives)}
 
 for(let p of particles){
  p.age+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt

@@ -26,7 +26,12 @@ await page.setViewportSize({width:375,height:812})
 await page.evaluate(()=>{click('[data-id="21"]');click('.arcprimary');step(5)})
 const rect=await page.locator('.arena').boundingBox()
 console.log('portrait',rect)
-assert(rect.height>560&&rect.y>44&&rect.y+rect.height<812)
+assert(Math.abs(rect.height-812)<1&&Math.abs(rect.y)<1)
+const ratio=await page.locator('.arena canvas').evaluate(el=>{
+ const box=el.getBoundingClientRect(),offset=el.getContext('2d').getTransform().f
+ return offset>0&&el.height-offset>960&&Math.abs(box.width/box.height-el.width/el.height)<.001
+})
+assert(ratio)
 const denied=await page.evaluate(()=>{
  const board=get('.arena canvas')
  return ['selectstart','contextmenu','dragstart'].every(t=>!board.dispatchEvent(new Event(t,{cancelable:true,bubbles:true})))&&getComputedStyle(board).webkitUserSelect==='none'

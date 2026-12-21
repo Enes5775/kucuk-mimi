@@ -26,7 +26,7 @@ const snap=async id=>{await page.waitForTimeout(400);await page.screenshot({path
 
 
 await page.evaluate(()=>{step();click('[data-menu=games]');click('[data-id="11"]');click('.arcprimary');step(4)})
-assert.equal(await page.locator('.arcbar span').innerText(),'0 meyve')
+assert.equal(await page.locator('.arcbar .lives svg').count(),3)
 await page.evaluate(()=>{click('.toList');click('[data-id="13"]');click('.arcprimary');step(1)})
 await snap('seastart')
 const art=fs.readFileSync('art.js','utf8').replace('export function art','function art')

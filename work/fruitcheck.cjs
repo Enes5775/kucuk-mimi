@@ -4,7 +4,7 @@ let src=fs.readFileSync('sports.js','utf8').replace("function slice(g){","functi
 const code=require('esbuild').buildSync({stdin:{contents:src,resolveDir:process.cwd()},bundle:true,write:false,format:'cjs'}).outputFiles[0].text
 const {sports}=Function('const module={};'+code+';return module.exports')()
 let end=0,bombs=0
-const g={t:0,hint(){},add(){},tone(){},burst(){},end(){end++}}
+const g={above:0,below:0,extraY:0,hudY:0,side:0,t:0,hint(){},add(){},tone(){},burst(){},end(){end++}}
 const game=sports(11,g)
 for(let i=0;i<9000&&!end;i++){
  g.t+=.02;game.update(.02)

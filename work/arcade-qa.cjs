@@ -41,9 +41,9 @@ check(query('.arcbox p')?.textContent.length>18,'instructions')
 click('.arcprimary')
 step(6)
 const el=query('.arena canvas'),r=el.getBoundingClientRect();el.setPointerCapture=()=>{}
-check(r.width>220&&r.height>290&&r.bottom<innerHeight,'size '+r.width+'x'+r.height)
+check(r.width>220&&r.height>290&&r.bottom<=innerHeight+1,'size '+r.width+'x'+r.height)
 const input=(x,y,dx=x,dy=y)=>{
- const send=(type,X,Y)=>el.dispatchEvent(new PointerEvent('pointer'+type,{pointerId:1,clientX:r.left+X*r.width/360,clientY:r.top+Y*r.height/480,buttons:type==='up'?0:1,pointerType:'mouse',bubbles:true}))
+ const send=(type,X,Y)=>el.dispatchEvent(new PointerEvent('pointer'+type,{pointerId:1,clientX:r.left+X*r.width/360,clientY:r.top+(Y*2+el.getContext("2d").getTransform().f)*r.height/el.height,buttons:type==='up'?0:1,pointerType:'mouse',bubbles:true}))
  send('down',x,y);send('move',dx,dy);send('up',dx,dy)
 }
 if(id===32){input(58,420);input(55,420);input(160,138);input(177,365);input(215,143)}

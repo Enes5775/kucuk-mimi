@@ -21,3 +21,19 @@ const id='i'+uid+++'-';
 const defs=Object.entries({p:['ffb2bb','ff6083','e72c60'],y:['fffabe','ffda66','ffac40'],v:['f0c7ff','bd8df8','9661dc'],g:['dbfb83','96db61','57bd6f'],b:['cdfcff','80d7ff','649fef']}).map(([n,c])=>'<linearGradient id="'+id+n+'" x2=".2" y2="1">'+c.map((v,i)=>'<stop offset="'+i*.5+'" stop-color="#'+v+'"/>').join('')+'</linearGradient>').join('');
 return '<svg viewBox="0 0 64 64" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" fill="none"><defs>'+defs+'</defs>'+(icons[key]||icons.star).replaceAll('url(#','url(#'+id)+'</svg>';
 }
+
+// A single, accessible life indicator for canvas and DOM games.
+export function lifeMeter(anchor){
+ const meter=document.createElement('div')
+ meter.className='lives'
+ meter.setAttribute('role','img')
+ meter.innerHTML=Array.from({length:3},()=>icon('heart')).join('')
+ anchor.before(meter)
+ let previous
+ return count=>{
+   if(count===previous)return
+   previous=count
+   meter.setAttribute('aria-label',count+' can')
+   for(let i=0;i<3;i++)meter.children[i].classList.toggle('lost',i>=count)
+ }
+}

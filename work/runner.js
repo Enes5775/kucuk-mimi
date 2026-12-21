@@ -79,21 +79,21 @@ export function runner(g){
    c.save();c.translate(a,b);c.scale(size,size);fn();c.restore()
  }
  function forest(){
-   c.fillStyle=grad(0,180,'#78d6f7','#fff3b2');c.fillRect(0,0,360,200)
+   c.fillStyle=grad(0,180,'#78d6f7','#fff3b2');c.fillRect(-g.side,-g.above,360+2*g.side,200+g.above)
    circle(210,75,43,'#fffde273');circle(210,75,30,'#fffede')
    item('cloud',58,73,74);item('cloud',304,52,83)
-   for(let i=-1;i<9;i++){
+   for(let i=-1-Math.ceil(g.side/60);i<9+g.side/60;i++){
      const a=i*60-(dist*.6)%60
      ellipse(a,149,59,44+22*sin(i*8+floor(dist*.01)*8),'#93d8b5')
    }
-   c.fillStyle=grad(143,480,'#b6df75','#62b876');c.fillRect(0,143,360,337)
+   c.fillStyle=grad(143,480,'#b6df75','#62b876');c.fillRect(-g.side,143,360+2*g.side,337+g.below)
    function stripe(l,r,color){
      c.beginPath()
-     for(let i=0;i<=17;i++){
+     for(let i=0;i<=17+Math.ceil(g.below/21);i++){
        const [a,b]=project(14/(.166+i*.07)-14,l)
        if(i)c.lineTo(a,b);else c.moveTo(a,b)
      }
-     for(let i=17;i>=0;i--){
+     for(let i=17+Math.ceil(g.below/21);i>=0;i--){
        const [a,b]=project(14/(.166+i*.07)-14,r)
        c.lineTo(a,b)
      }
@@ -161,7 +161,7 @@ export function runner(g){
  function mimi(){
    const [a,b]=project(0,x),stride=sin(dist*1.95),height=99*sin(jump*Math.PI/.8)
    ellipse(a,b,32-height*.12,8,'#59264145')
-   if(blink>1.29){c.fillStyle='#ff70842b';c.fillRect(0,0,360,480)}
+   if(blink>1.29){c.fillStyle='#ff70842b';c.fillRect(-g.side,-g.above,360+2*g.side,480+g.above+g.below)}
    local(a,b-height-(jump||slide?0:5*abs(stride)),1,()=>{
      if(blink&&sin(blink*22)>0)c.globalAlpha=.48
      if(magnet)circle(0,-35,47,'#fff59466',cream,2)
@@ -207,11 +207,8 @@ export function runner(g){
      c.restore()
    }
    mimi()
-   round(10,10,88,30,15,'#fffaf1eb')
-   for(let i=0;i<3;i++){
-     c.save();c.globalAlpha=i<life?1:.2;item('heart',30+24*i,25,23);c.restore()
-   }
-   round(131,10,98,30,15,'#fffaf1eb');text(floor(dist)+' m',180,26,16,ink)
+   g.lives=life;g.counter=floor(dist)+' m'
+   c.translate(0,g.hudY)
    round(248,10,102,30,15,'#fffaf1eb')
    item(magnet?'star':'heart',265,25,22)
    text(magnet?'×2 • '+Math.ceil(magnet)+' sn':chain+' / 12',308,26,14,ink)

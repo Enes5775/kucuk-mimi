@@ -42,9 +42,9 @@ export function fish(g){
     const hunter=[7,10,12].includes(kind)
     const speed=(rand(42,72)+min(42,region*6+g.t*.12))*(kind===2?.55:kind===6?.61:kind===9?1.28:hunter?1.07:1)
     const px=initial?[60,271,51,294,140][serial]:side>0?-65:425
-    let py=initial?[110,164,294,409,350][serial]:rand(111,388)
-    for(let i=0;i<6&&swimmers.some(f=>Math.abs(f.x-px)<80&&Math.abs(f.y-py)<58);i++)py=rand(110,388)
-    if(kind===2)py=411
+    let py=initial?[110,164,294,409,350][serial]:rand(111+g.hudY,388+g.extraY)
+    for(let i=0;i<6&&swimmers.some(f=>Math.abs(f.x-px)<80&&Math.abs(f.y-py)<58);i++)py=rand(110+g.hudY,388+g.extraY)
+    if(kind===2)py=411+g.extraY
     swimmers.push({hunter,x:px,y:py,mid:py,v:side*speed,amount,phase:rand(0,PI*2),kind})
     previous=kind;serial++
   }
@@ -53,12 +53,12 @@ export function fish(g){
   g.hint('Önce karides ve hamsi ye • Ünlemlilerden kaç')
   function update(dt){
     labelTime=max(0,labelTime-dt);boost=max(0,boost-dt);streak=max(0,streak-dt);if(!streak)combo=0
-    if(!pearl&&g.t>=nextPearl)pearl={x:rand(45,315),y:455}
+    if(!pearl&&g.t>=nextPearl)pearl={x:rand(45,315),y:455+g.extraY}
     if(pearl){
       pearl.y-=46*dt
       if(hypot(x-pearl.x,y-pearl.y)<radius()+14){
         if(health<3)health++;boost=5;shield=5;g.tone(573,.42,'sine',1370);g.burst(x,y,'#bdfaff');pearl=null;nextPearl=g.t+16
-      }else if(pearl.y<63){pearl=null;nextPearl=g.t+9}
+      }else if(pearl.y<63+g.hudY){pearl=null;nextPearl=g.t+9}
     }
     shield=max(0,shield-dt);chew=max(0,chew-dt);arrival=max(0,arrival-dt)
     scale+=(19/base()-scale)*(1-Math.exp(-4*dt))
@@ -66,7 +66,7 @@ export function fish(g){
     const dx=+keys.has('ArrowRight')-keys.has('ArrowLeft'),dy=+keys.has('ArrowDown')-keys.has('ArrowUp')
     let vx=dx||dy?dx*70:tx-x,vy=dx||dy?dy*70:ty-y
     const damp=min(10,247/max(1,hypot(vx,vy)))
-    x=limit(x+vx*damp*dt,r,360-r);y=limit(y+vy*damp*dt,57+r,480-r)
+    x=limit(x+vx*damp*dt,r,360-r);y=limit(y+vy*damp*dt,57+g.hudY+r,480+g.extraY-r)
     if(dx||dy)move(x,y)
     if(Math.abs(vx)>5)face=vx>0?1:-1
     spawn-=dt
@@ -75,10 +75,10 @@ export function fish(g){
       const f=swimmers[i]
       const phase=g.t*1.8+f.phase
       const pace=f.kind===2?.9+.7*sin(phase*2):f.kind===6?.65+.4*cos(phase*2):f.kind===9?1+.5*sin(phase):1
-      f.x+=dt*f.v*pace;f.y=f.mid+(f.kind===2?3:f.kind===6?35:f.hunter?9:17)*sin(phase)
+      f.x+=dt*f.v*pace;f.y=(f.kind===2?411+g.extraY:f.mid)+(f.kind===2?3:f.kind===6?35:f.hunter?9:17)*sin(phase)
       if(f.x>0&&f.x<360){
         if(f.kind!==2&&f.amount<size&&boost&&hypot(x-f.x,y-f.y)<137){f.x+=(x-f.x)*dt*3.5;f.mid+=(y-f.mid)*dt*4}
-        if(f.hunter&&f.amount>=size&&!shield&&Math.abs(x-f.x)<164)f.mid=limit(f.mid+limit(y-f.mid,-39,39)*dt,93,425)
+        if(f.hunter&&f.amount>=size&&!shield&&Math.abs(x-f.x)<164)f.mid=limit(f.mid+limit(y-f.mid,-39,39)*dt,93+g.hudY,425+g.extraY)
       }
       if(f.x>432||f.x<-72){swimmers.splice(i,1);continue}
       const fr=f.amount*scale
@@ -109,18 +109,23 @@ export function fish(g){
   }
   function ocean(){
     const [,top,mid,bottom,rock,coral,tip]=reef(),t=g.t
-    c.fillStyle=grad(0,480,top,mid,bottom);c.fillRect(0,0,360,480)
-    c.save();c.translate(16*sin(t*.44),0)
+    c.fillStyle=grad(-g.above,480+g.extraY,top,mid,bottom);c.fillRect(-g.side,-g.above,360+2*g.side,480+g.above+g.below)
+    c.save();c.translate(16*sin(t*.44),-g.above)
     path('M40 0H100L-43 356H-147ZM154 0H172L56 377H2ZM299 0H360L224 438H75Z',grad(0,410,'#ffffff35','#ffffff00'))
     c.restore()
-    for(let i=0;i<32;i++){
-      const u=(i*73+20*sin(t*.7+i)+382)%360,v=493-(i*139+t*(9+i%9))%523
+    for(let i=0;i<32+g.side/5;i++){
+      const u=(i*73+20*sin(t*.7+i)+382+g.side)%(360+g.side*2)-g.side,v=493+g.extraY-(i*139+t*(9+i%9))%(523+g.above+g.extraY)
       circle(u,v,1+i%5,'#ffffff12','#ffffff42',.9)
       if(i%5>2)circle(u-1,v-2,1,'#ffffff8a')
     }
     if(region%reefs.length===5)for(let i=0;i<21;i++)circle(180+150*sin(i*31+t*.6),470-(i*45+t*48)%385,1+i%4,'#ffb5588f')
     if(region%reefs.length===6)for(let i=0;i<8;i++)path('M'+(i*49-10)+' 0l24 '+(65+26*sin(i*4))+'l31 -96Z','#edffffa1')
-    path('M0 307Q50 339 68 425Q164 463 274 421Q319 380 360 340V480H0Z',rock+'73')
+    c.save();c.translate(0,g.extraY)
+    if(g.side){
+      c.fillStyle=rock;c.fillRect(-g.side,459,360+2*g.side,500)
+      for(let i=0;i<g.side/38;i++)for(const sign of [-1,1])ellipse(180+sign*(210+i*38),466,44,20+(i*43)%98,rock)
+    }
+    path('M0 307Q50 339 68 425Q164 463 274 421Q319 380 360 340V1000H0Z',rock+'73')
     for(let i=0;i<12;i++){
       const h=26+(i*37)%60
       c.save();c.translate(i<6?i*10:360-(i-6)*10,474);c.scale(i<6?1:-1,1);c.rotate(.13*sin(t+i))
@@ -136,8 +141,9 @@ export function fish(g){
       }
       c.restore()
     }
-    path('M0 451Q34 439 103 465Q215 486 302 452Q330 444 360 459V480H0Z',rock)
+    path('M0 451Q34 439 103 465Q215 486 302 452Q330 444 360 459V1000H0Z',rock)
     for(let i=0;i<18;i++)ellipse(i*22,471+6*sin(i*7),3+i%5,3,'#ffffff45')
+    c.restore()
   }
 function animal(k,wave,danger){
     const edge='#40304e',rim='#fff5de'
@@ -251,16 +257,19 @@ function animal(k,wave,danger){
     g.pet(0,0,r*(1.69+.13*sin(PI*chew/.22)),shield>0&&!boost&&arrival<=0?'sad':chew?'wow':'happy',.12*sin(t*5))
     ellipse(-r*.53,-r*.56,r*.23,r*.11,'#ffffffbb',-.68)
     c.restore()
+    c.save();c.translate(0,g.hudY)
     round(7,6,346,48,16,'#133052d9','#ffffff88',1.2)
     text(reef()[0],18,22,14,'#fff','left')
-    text(lengthLabel(size)+' / '+lengthLabel(base()*2),222,22,13,'#fff4aa')
-    round(18,36,258,8,4,'#06163575')
-    round(18,36,Math.max(4,258*(size/base()-1)),8,4,'#ffcf55')
-    for(let i=0;i<3;i++){c.save();c.globalAlpha=i<health?1:.18;g.item('heart',293+i*21,30,20);c.restore()}
-    round(10,436,132,30,14,'#173659dc');text('Bölge '+(region+1)+'  •  '+meal+' av',76,451,13,'#fff')
+    text(lengthLabel(size)+' / '+lengthLabel(base()*2),282,22,13,'#fff4aa')
+    round(18,36,324,8,4,'#06163575')
+    round(18,36,Math.max(4,324*(size/base()-1)),8,4,'#ffcf55')
+    g.lives=health
+    c.restore();c.save();c.translate(0,g.extraY)
+    g.counter='Bölge '+(region+1)
     if(boost||combo>=3){round(202,436,148,30,14,'#173659dc');text((boost?'İnci '+Math.ceil(boost)+' sn   ':'Seri '+combo+'   ')+'×'+min(4,1+Math.floor(combo/3)),276,451,14,'#ffec99')}
+    c.restore()
     if(labelTime>0&&arrival<=0){
-      c.save();c.globalAlpha=min(1,labelTime*3)
+      c.save();c.translate(0,g.hudY);c.globalAlpha=min(1,labelTime*3)
       round(75,60,210,26,13,'#133052ca')
       text(lastMeal+'  •  '+lengthLabel(size),180,73,13,'#fff')
       c.restore()

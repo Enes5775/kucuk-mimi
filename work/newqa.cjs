@@ -47,7 +47,7 @@ console.log('sequence',await page.evaluate(()=>localStorage.getItem('kucuk-mimi.
 await page.evaluate(()=>{
  click('.mp-close');click('[data-id="32"]');click('.arcprimary')
  const el=get('.arena canvas'),r=el.getBoundingClientRect();el.setPointerCapture=()=>{}
- function tap(x,y){for(let type of ['down','up'])el.dispatchEvent(new PointerEvent('pointer'+type,{pointerId:1,clientX:r.left+x*r.width/360,clientY:r.top+y*r.height/480,bubbles:true}))}
+ function tap(x,y){for(let type of ['down','up'])el.dispatchEvent(new PointerEvent('pointer'+type,{pointerId:1,clientX:r.left+x*r.width/360,clientY:r.top+(y*2+el.getContext("2d").getTransform().f)*r.height/el.height,bubbles:true}))}
  tap(54,411);tap(130,420);step()
  for(let i=0;i<75;i++){tap(43+i%5*68,i%10<5?342:388);tap(86+i%9*23,126+Math.floor(i/9)*14);step()}
  if(get('.arcbar b').textContent!=='75')throw Error('cake '+get('.arcbar b').textContent)
