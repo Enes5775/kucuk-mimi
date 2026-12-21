@@ -1,0 +1,50 @@
+const {chromium}=require('playwright-core'),assert=require('node:assert/strict'),path=require('path'),{pathToFileURL}=require('url')
+process.chdir(__dirname)
+;(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-gpu-compositing','--disable-gpu','--mute-audio']})
+ try{
+ const page=await browser.newPage({viewport:{width:375,height:812},hasTouch:true,isMobile:true,offline:true})
+ page.setDefaultTimeout(6500)
+ const errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ await page.goto(pathToFileURL(path.resolve('../outputs/Mimi.html')).href)
+ const client=await page.context().newCDPSession(page)
+ const tap=s=>page.tap(s)
+ const play=async id=>{await tap('[data-id="'+id+'"]');await tap('.arcprimary');await page.waitForSelector('.arena canvas')}
+ const back=async()=>{await tap('#pauseGame');await tap('#listGames')}
+ const send=async(type,...pts)=>{
+  const touchPoints=await page.locator('.arena canvas').evaluate((el,pts)=>{
+   const m=el.getContext('2d').getTransform(),r=el.getBoundingClientRect()
+   return pts.map(([x,y],id)=>({id,x:r.left+(m.e+2*x)*r.width/el.width,y:r.top+(m.f+2*y)*r.height/el.height}))
+  },pts)
+  await client.send('Input.dispatchTouchEvent',{type,touchPoints})
+ }
+ const score=async()=>Number(await page.locator('.points b').textContent())
+ await tap('[data-menu=games]')
+ await play(34)
+ await send('touchStart',[30,300],[120,300],[205,300])
+ assert.equal(await score(),3)
+ await send('touchMove',[73,300],[120,300],[205,300])
+ assert.equal(await score(),4)
+ await send('touchCancel')
+ await send('touchStart',[73,300]);await send('touchEnd')
+ assert.equal(await score(),5)
+ await back()
+ await play(41)
+ await page.screenshot({path:'orbit-live.png'})
+ await send('touchStart',[165,526]);await send('touchEnd')
+ await page.waitForTimeout(320)
+ assert((await score())>0||await page.locator('.lives .lost').count()===1)
+ await back()
+ await play(29)
+ await send('touchStart',[175,401]);await send('touchMove',[98,334]);await send('touchCancel')
+ await page.waitForTimeout(680)
+ assert.equal(await score(),0)
+ await back()
+ await play(8)
+ await send('touchStart',[185,375]);await send('touchMove',[197,375]);await send('touchEnd')
+ await back()
+ assert.deepEqual(errors,[])
+ console.log('Chords, finger release and retry, lower screen launch, cancelled shot and short swipe OK')
+ }finally{await browser.close()}
+})()

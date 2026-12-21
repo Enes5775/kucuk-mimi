@@ -309,16 +309,16 @@ export function motion(id,g){
     }
     function go(dir){
       if(hurt||finished)return
-      if(jump){if(jump<.12)queued=dir;return}
+      if(jump){if(jump<.19&&!queued)queued=dir;return}
       began=true
       if(rows[1]!==rows[0]+dir){splash();return}
       jump=span=.30-.135*meter();wait=0
       g.tone(308+chain%5*59,.14,'triangle',646)
     }
     return {
-      down(a,b){
+      multi:true,blur(){queued=0},down(a,b){
         const n=jump?2:1,py=306-(jump?jump/span*73:0)
-        go(abs(b-py)<32&&abs(a-x(rows[n]))<38?rows[n]-rows[n-1]:a<180?-1:1)
+        go(abs(b-py)<36&&abs(a-x(rows[n]))<43?rows[n]-rows[n-1]:a<180?-1:1)
       },
       key(k,b){if(b&&['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(k))go(k==='ArrowLeft'||k==='KeyA'?-1:1)},
       update(d){
@@ -490,7 +490,7 @@ export function motion(id,g){
     const p=control(90),objects=[],trail=[]
     let y=266,dest=266,next=0,count=0,dir=0,magnet=0
     g.hint('Uçurtmaları topla, grilere dikkat!')
-    function move(x,b){p.target(x);dest=clamp(b,54,442)}
+    function move(x,b,id,type){p.target(x);dest=clamp(b-(type==='touch'?Math.min(52,(442-b+100)*.45):0),54,442)}
     return {move,down:move,key(k,b){p.key(k,b);if(['ArrowUp','ArrowDown'].includes(k))dir=b?(k==='ArrowUp'?-1:1):0},
       update(d){
         magnet=max(0,magnet-d);p.update(d,375);if(dir)dest=clamp(y+dir*d*295,54,442)
@@ -568,7 +568,7 @@ export function motion(id,g){
       next=g.t+range(1.51,1.84)-progress()*.38+(pair?.16:0)
     }
     return {
-      down(x,y){if(y>=407&&x<180){pressed=true;crouch()}else jump()},
+      down(x,y){if(y>=385&&x<180){pressed=true;crouch()}else jump()},
       up(){pressed=false},
       key(k,b){
         if(b&&['Space','ArrowUp','KeyW'].includes(k))jump()

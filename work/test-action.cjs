@@ -26,5 +26,5 @@ pool.down(180,354);pool.move(180,436);pool.up(180,436);step(pool,500)
 assert(!ended)
 points=g.t=0
 const space=orbit(g)
-step(space,83);space.down();step(space,30);assert.equal(points,4)
+step(space,34);space.down();step(space,30);assert.equal(points,4)
 console.log('Football goals out of 20',goals,'pool shot simulated; orbit direct hit +4')

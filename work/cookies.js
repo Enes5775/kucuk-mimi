@@ -186,7 +186,7 @@ export function cookies(g){
       text(j?'Temizle':'Geri al',x,446,16,enabled?ink:'#a3858a')
     }
   }
-  return {draw,down,move:drag,up(x,y){drag(x,y);held=false},
+  return {draw,down,move:drag,cancel(){held=false},up(x,y){drag(x,y);held=false},
     key(code,on){if(on&&(code==='Backspace'||code==='KeyZ'))undo()},
     update(dt){if(win&&(win=Math.max(0,win-dt))===0)g.end(level===trays.length?'Tüm tepsiler hazır!':'Kurabiyeler hazır!')}
   }

@@ -11,7 +11,7 @@ export function pauseMenu(host,state,save,snd,leave){
  // A cancelled drag or rotation can suppress the next synthesized touch click.
  // Let normal clicks win. Only recover a short tap on the same visible button.
  let tap=null
- const control=e=>e.target.closest?.('#pauseGame,#pausePanel button,#game .arcprimary,#game .arcsecondary,#game .mp-start')
+ const control=e=>e.target.closest?.('#pauseGame,#pausePanel button,#game .arcprimary,#game .arcsecondary,#game .mp-start,#game .finish,#game .mp-grid button,#game .mp-pool button')
  window.addEventListener('pointerdown',e=>{
    const button=control(e)
    tap=button&&e.isPrimary&&e.pointerType==='touch'?{button,id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp}:null

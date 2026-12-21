@@ -281,5 +281,9 @@ function animal(k,wave,danger){
       c.restore()
     }
   }
-  return {draw,update,down:move,move,key(code,on){on?keys.add(code):keys.delete(code)}}
+  return {draw,update,down:move,move(u,v,id,type){
+    // A tap targets the exact animal. During a drag keep Mimi above the thumb.
+    const lift=type==='touch'?Math.min(48,Math.max(0,480+g.extraY-v)*.48):0
+    move(u,v-lift)
+  },key(code,on){on?keys.add(code):keys.delete(code)}}
 }

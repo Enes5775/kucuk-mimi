@@ -7,8 +7,8 @@ export const help={
   23:'Dokun ve hediyeyi bırak. Taşan her parça kesilir. Kulenin yanına üç kez düşürmeden ne kadar yükselebilirsin?',
   24:'Dokunarak başlat, yastığı kaydırarak topu sektir. Yıldızlar komşu şekerleri de kırar. Her dalgada top biraz daha hızlanır!',
   28:'Basılı tut, çemberin gideceği yere nişan al ve bırak. Tam ortadan geçirince üç puan, üst üste üçüncü basketten itibaren bir ek puan kazan!',
-  29:'Köşeyi seç, halka yeşile gelince bırak. Sert şut kaleciye daha az zaman verir. Kaleci tekrar ettiğin köşeyi öğrenir. Yıldızlı gol 3 puan!',
-  30:'Soldaki Mimi’yi sürükle. Topu tam ortada karşıla ve hızlı bir smaç vur. Kenardan karşılarsan topu o tarafa yönlendirirsin.',
+  29:'Kaleye dokun veya topun üzerinden sürükle. Halka yeşilken bırak. Sert şut kaleciye daha az zaman verir. Kaleci tekrar ettiğin köşeyi öğrenir. Yıldızlı gol 3 puan!',
+  30:'Mimi’yi sürükle veya telefonun alt kısmında sağa sola kaydır. Topu tam ortada karşılayarak smaç vur!',
   31:'Beyaz toptan geriye çekip bırak. Çekiş mesafesi gücü belirler. Renkli topları ceplere gönder. Altın cep, banttan sekme ve art arda isabet bonus kazandırır. Kesikli çizgi renkli topun yönüdür. Beyazı düşürmek bir puan götürür.'
 }
 const tau=Math.PI*2, sin=Math.sin, cos=Math.cos, abs=Math.abs,
@@ -95,7 +95,7 @@ function slice(g){
     // Resolve collisions in gesture order even on sparse touch events.
     const hit=[]
     for(const f of fruit){
-      if(f.cut||f.y>496)continue
+      if(f.cut||f.y>496+(g.extraY||0))continue
       const u=clamp(((f.x-prev.x)*dx+(f.y-prev.y)*dy)/(len*len),0,1)
       if(dist(f.x-prev.x-u*dx,f.y-prev.y-u*dy)<=f.r*(f.bomb?.92:1.04))hit.push({u,f})
     }
@@ -149,7 +149,7 @@ function slice(g){
   }
   return {
     status:()=>frost?'Buz':double?'×2':'',
-    down(x,y){finger={x,y,t:g.t};trail.length=combo=0},move:swipe,up(x,y){swipe(x,y);finger=null},
+    down(x,y){finger={x,y,t:g.t};trail.length=combo=0},move:swipe,cancel(){finger=null;trail.length=0},up(x,y){swipe(x,y);finger=null},
     update(dt){
       double=Math.max(0,double-dt);frost=Math.max(0,frost-dt)
       if(frost){next+=dt*.45;dt*=.55}
@@ -212,10 +212,10 @@ function party(g){
   let next=0,count=0
   g.hint('Yıldızlar 3 puan   •   Siyah bombalara dikkat!')
   return{
-    down(x,y){
+    multi:true,down(x,y){
       for(let i=balls.length-1;i>=0;i--){
         const b=balls[i]
-        if(dist(x-b.x,(y-b.y)*.85)>b.r+6)continue
+        if(dist(x-b.x,(y-b.y)*.85)>b.r+(b.bomb?4:9))continue
         if(b.bomb){life.miss(b.x,b.y,true);balls.splice(i,1);return}
         g.add(b.star?3:1,b.x,b.y);g.tone(490+b.r*8,.11,'sine',135)
         if(b.star)g.tone(1000,.26,'triangle',1510)
@@ -494,7 +494,7 @@ function hoops(g){
     c.restore()
   }
   return {
-    down(u){if(!flight){aim=X;move(u)}},move,up(u){move(u);shoot()},
+    cancel(){if(!flight)aim=null},down(u){if(!flight){aim=X;move(u)}},move,up(u){move(u);shoot()},
     update(dt){
       phase+=dt*(1.01+tier(g)*.11+Math.min(tries,13)*.032+pace(g)*.28)
       previous=hoop;hoop=180+103*sin(phase+pace(g)*.21*sin(phase*2.2))
@@ -552,9 +552,18 @@ function penalty(g){
   const timing=()=>.5-.5*cos(held*(5.3+pace(g)*1.5))
   const hand=(side)=>[keeper+side*reach,height+sin(g.t*5+side)*9+(ball&&Math.sign(dive)===side?(saveY-height)*.48:0)]
   g.hint('Kalecinin uzanamadığı köşeyi seç')
-  const move=(u,v)=>{if(target&&!ball)target={x:clamp(u,47,313),y:clamp(v,103,222)}}
+  let pad=null
+  const move=(u,v)=>{
+    if(!target||ball)return
+    if(pad&&v<247)pad=null
+    if(pad){
+      u=pad.x+(u-pad.start)*1.45
+      v=164+(v-pad.y)*.88
+    }
+    target={x:clamp(u,47,313),y:clamp(v,103,222)}
+  }
   return{
-    down(u,v){if(!ball){held=0;target={};move(u,v)}},move,cancel(){target=null},blur(){target=null},
+    down(u,v,id,type){if(!ball){held=0;target={};pad=type==='touch'&&v>=275?{x:u,start:u,y:v}:null;move(u,v)}},move,cancel(){target=null},blur(){target=null},
     up(u,v){
       if(!target||ball)return
       move(u,v)
@@ -649,7 +658,8 @@ function volley(g){
   const r=14,G=870
   let px=82,bot=268,tx=82,x,y,vx,vy,delay,pc=0,ai=0,hits=0,msg='',spin=0
   let smash=false
-  const move=u=>tx=clamp(u,28,149)
+  let pad=false
+  const move=(u,v,id,type)=>tx=clamp(type==='touch'&&pad?28+u*121/360:u,28,149)
   function serve(){
     const duration=1.24-level*.023-.105*pace(g)
     x=270;y=330;vx=(rand(44,136)-270)/duration;vy=-G*duration/2
@@ -658,7 +668,7 @@ function volley(g){
   serve()
   g.hint('Soldaki Mimi’yi topun altına taşı')
   return {
-    down:move,move,key(k,b){slideKey(k,b,keys)},
+    down(u,v,id,type){pad=v>=405||u>180;move(u,v,id,type)},move,key(k,b){slideKey(k,b,keys)},
     update(dt){
       const dir=(keys.r?1:0)-(keys.l?1:0)
       if(dir)move(px+dir*325*dt)

@@ -22,7 +22,7 @@ function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=rand(i+1);[arr[i],
 function grid(n,w=316,y0=107){
   const d=w/n,x0=(360-w)/2,X=i=>i%n,Y=i=>Math.floor(i/n)
   const xy=i=>[x0+d*(X(i)+.5),y0+d*(Y(i)+.5)]
-  const pick=(x,y)=>x<x0||x>=x0+w||y<y0||y>=y0+w?-1:Math.floor((x-x0)/d)+n*Math.floor((y-y0)/d)
+  const pick=(x,y)=>x<x0-5||x>=x0+w+5||y<y0-5||y>=y0+w+5?-1:clamp(Math.floor((x-x0)/d),0,n-1)+n*clamp(Math.floor((y-y0)/d),0,n-1)
   const dist=(i,j)=>Math.abs(X(i)-X(j))+Math.abs(Y(i)-Y(j))
   const all=range(n*n)
   const around=(i,diag=false)=>all.filter(j=>i!==j&&(diag?Math.abs(X(i)-X(j))<=1&&Math.abs(Y(i)-Y(j))<=1:dist(i,j)===1))
@@ -95,7 +95,7 @@ export function logic(id,g){
     }
     return {
       down(x,y){if(flight)return;if(y>=320)choose(x,y);else if(y>=108)drag=[x,y]},
-      move(x,y){if(drag)drag=[x,y]},
+      move(x,y){if(drag)drag=[x,y]},cancel(){drag=null},
       up(x,y){if(drag){drag=null;choose(x,y)}},
       update(dt){
         if(flight>0&&(flight=Math.max(0,flight-dt))===0){
@@ -174,9 +174,9 @@ export function logic(id,g){
     }
     replay()
     return {
-      down(x,y){
-        if(!show&&!win&&y>408&&y<466&&Math.abs(x-180)<97)replay()
-        else if(x>=12&&x<348&&y>=230&&y<=392)press(Math.floor((x-12)/84))
+      multi:true,down(x,y){
+        if(!show&&!win&&y>404&&y<473&&Math.abs(x-180)<97)replay()
+        else if(x>=5&&x<355&&y>=225&&y<=396)press(clamp(Math.floor((x-12)/84),0,3))
       },
       key(code,on){if(on&&/^Digit[1-4]$/.test(code))press(+code.slice(-1)-1)},
       update(dt){
@@ -486,13 +486,29 @@ const mission=recipe(stage)
           pathIds.push(i);tone(400+pathIds.length*55,.13)
         }
       }
-      if(candy&&start>=0&&b.dist(i,start)===1)change(start,i)
+    }
+    let anchor=null
+    function trace(x,y){
+      if(!anchor)return
+      const dx=x-anchor.x,dy=y-anchor.y
+      if(candy&&start>=0){
+        const major=Math.max(Math.abs(dx),Math.abs(dy))
+        if(major<Math.max(10,b.d*.29))return
+        const dest=start+(Math.abs(dx)>Math.abs(dy)?Math.sign(dx):Math.sign(dy)*Math.sqrt(b.all.length))
+        if(dest>=0&&dest<b.all.length&&b.dist(start,dest)===1)change(start,dest)
+      }else if(star){
+        const samples=Math.max(1,Math.ceil(Math.hypot(dx,dy)/(b.d*.38)))
+        for(let j=1;j<=samples;j++)extend(b.pick(anchor.x+dx*j/samples,anchor.y+dy*j/samples))
+        anchor={x,y}
+      }
     }
     prepare()
     return {
       down(x,y){
+        anchor=null
         const i=b.pick(x,y)
         if(i<0||lock||swap)return
+        anchor={x,y}
         if(heart){
           const region=[i]
           for(const p of region)for(const q of b.around(p))if(a[p]===a[q]&&!region.includes(q))region.push(q)
@@ -505,9 +521,9 @@ const mission=recipe(stage)
           else{selected=i;start=i;tone(280,.09,'triangle',460)}
         }
       },
-      move(x,y){extend(b.pick(x,y))},
+      move:trace,cancel(){anchor=null;start=-1;pathIds=[];selected=-1},
       up(x,y){
-        extend(b.pick(x,y))
+        trace(x,y);anchor=null
         start=-1
         if(!star||!pathIds.length)return
         if(pathIds.length>=3)remove(pathIds)
@@ -714,7 +730,7 @@ const mission=recipe(stage)
         else {sel=i;tone(416,.12,'triangle')}
         if(sel>=0)drag=[x,y]
       },
-      move(x,y){if(drag)drag=[x,y]},
+      move(x,y){if(drag)drag=[x,y]},cancel(){drag=null},
       up(x,y){
         if(!drag)return
         drag=null

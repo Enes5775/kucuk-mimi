@@ -170,7 +170,7 @@ let scale=1,drag=null,layer=null
  illustration();shot=capture();g.end(cake?'Pastan hazır!':'Çiçeklerin hazır!')},image:()=>shot}
 }
 if(id===34){
- let events=[],mode=0,start=0,next=0,light=Array(8).fill(0),held=false,prev=-1,notes=new Set()
+ let events=[],mode=0,start=0,next=0,light=Array(8).fill(0),fingers=new Map(),notes=new Set()
  const pitches=[261.63,293.66,329.63,349.23,392,440,493.88,523.25],names=['Do','Re','Mi','Fa','Sol','La','Si','Do']
  const play=(j,k=selected)=>{
  light[j]=.28
@@ -182,7 +182,10 @@ if(id===34){
  }
  const status=()=>g.hint(mode===1?'Kaydediliyor • En fazla 12 saniye':mode===2?'Besten çalıyor':'Tuşlara dokun veya 1–8 tuşlarını kullan')
  status()
- function change(j){if(j!==prev&&mode!==2){play(j);prev=j}}
+ function change(x,id){
+ const j=Math.max(0,Math.min(7,Math.floor((x-8)/43)))
+ if(fingers.get(id)!==j&&mode!==2){play(j);fingers.set(id,j)}
+ }
  return {update(dt){light=light.map(v=>Math.max(0,v-dt));if(mode===1&&g.t-start>=12){mode=0;status()}
  if(mode===2){while(next<events.length&&events[next][0]<=g.t-start){play(events[next][1],events[next][2]);next++}
  if(next>=events.length){mode=0;status()}}},
@@ -194,15 +197,16 @@ if(id===34){
  circle(x+19.5,y+106,16,'white');text(names[j],x+19.5,y+106,14);text(j+1,x+19.5,y+24,16,'white')}
  btn(10,413,162,45,mode===1?'Durdur':'Kaydet',mode===1);btn(186,413,164,45,mode===2?'Durdur':'Dinle',mode===2)
  },key(code,d){if(d&&mode!==2&&/^Digit[1-8]$/.test(code))play(+code.slice(-1)-1)},
- down(x,y){
+ multi:true,blur(){fingers.clear()},cancel(id){fingers.delete(id)},
+ down(x,y,id){
  if(y>182&&y<233){selected=Math.max(0,Math.min(2,Math.floor((x-8)/115)));status();return}
  if(y>400){if(mode){mode=0;status();return}
  if(x<180){events=[];mode=1;start=g.t}
  else if(events.length){mode=2;start=g.t-events[0][0];next=0}
  else{g.hint('Önce Kaydet ile bir melodi çal');return}
  status();return}
- if(y>235){held=true;change(Math.max(0,Math.min(7,Math.floor((x-8)/43))))}
- },move(x,y){if(held&&y>226)change(Math.max(0,Math.min(7,Math.floor((x-8)/43))))},up(){prev=-1;held=false},
+ if(y>235)change(x,id)
+ },move(x,y,id){if(fingers.has(id)&&y>226&&y<=400)change(x,id)},up(x,y,id){fingers.delete(id)},
  goal(){return notes.size>=level&&g.score>=target},
  finish(){if(!g.score){g.hint('Başlamak için bir nota çal');return}g.end('Konser bitti!')}}
 }

@@ -208,7 +208,9 @@ export function startGame(key,host,api){
       const box=field.getBoundingClientRect();
       x=(e.clientX-box.left)/box.width*100;
     };
-    field.onpointermove=field.onpointerdown=move;
+    field.onpointermove=move;
+    field.onpointerdown=e=>{try{field.setPointerCapture(e.pointerId)}catch{}move(e)}
+    window.addEventListener('blur',()=>{dir=0},{signal:control.signal})
     window.addEventListener('keydown',e=>{
       if(e.key==='ArrowLeft')dir=-1;
       if(e.key==='ArrowRight')dir=1;

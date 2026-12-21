@@ -146,7 +146,7 @@ const shopKey='kucuk-mimi.road.garage.1'
      else if(u>243&&u<346&&b>=160&&b<412)buy(floor((b-160)/42))
      return
    }
-   if(hypot(u-305,b-351)<39){fire();return}
+   if(hypot(u-305,b-351)<44){fire();return}
    pointers.set(id,u<180?-1:1)
  }
  function key(k,on){
@@ -425,7 +425,7 @@ const shopKey='kucuk-mimi.road.garage.1'
 
    }
  }
- return {dispose,down,key,multi:true,status:()=>garage?'':wallet+' altın',move(u,b,id=1){if(pointers.has(id))pointers.set(id,u<180?-1:1)},up(u,b,id=1){pointers.delete(id)},blur(){pointers.clear();keys.clear()},
+ return {dispose,down,key,multi:true,status:()=>garage?'':wallet+' altın',move(u,b,id=1){if(pointers.has(id)&&abs(u-180)>12)pointers.set(id,u<180?-1:1)},up(u,b,id=1){pointers.delete(id)},blur(){pointers.clear();keys.clear()},
    update(dt){
      timer=max(0,timer-dt);if(garage)return
      const p=input()

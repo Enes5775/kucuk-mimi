@@ -11,7 +11,7 @@ import {studio,help as st} from './studio'
 import {titles,category,drawCover} from './covers'
 import {startGame as oldGame} from './games'
 const legacy={16:'cards',33:'rhythm',37:'catch',38:'berry',39:'bubble'}
-const helps={41:'Paket aya döndüğünde dokun ya da boşluğa bas. Tam isabetler seri yapar. Dördüncü teslimattan sonra ay da hareket eder!',40:"Üç parçayı istediğin sırayla sürükle veya seçip kareye dokun. Dolu satır ve sütunlar silinir. Tahtayı boşalt, 250 puan kazan ve renkleri değiştir!",...m,...l,...s,...st}
+const helps={41:'Yeşil çizgiyi yakalayınca ekrana dokun veya boşluğa bas. İkinci paketten sonra dönen kırmızı disklerden kaç. Her dört teslimatta yön değişir!',40:"Üç parçayı istediğin sırayla sürükle veya seçip kareye dokun. Dolu satır ve sütunlar silinir. Tahtayı boşalt, 250 puan kazan ve renkleri değiştir!",...m,...l,...s,...st}
 const filters=['Tümü','Aksiyon','Bulmaca','Spor','Atölye','Bonus']
 let filter=0,scroll=0,last=0
 // Finishing one mini-game never gates another. Save each track separately.
@@ -186,6 +186,7 @@ function fitView(){
  const scale=Math.min((box.width-parseFloat(padding.paddingLeft)-parseFloat(padding.paddingRight))/360,
    (box.height-top-bottom-(wide?0:58))/480)
  if(scale<=0)return
+ g.scale=scale
  const w=Math.max(720,Math.round(box.width*2/scale)),h=Math.max(960,Math.round(box.height*2/scale))
  const shift=Math.round(Math.min(h-960,Math.max(0,(h-960)/2+(top-bottom+(wide?0:54))/scale)))
  if(canvas.width!==w)canvas.width=w
@@ -196,6 +197,12 @@ function fitView(){
  c.setTransform(2,0,0,2,2*g.side,shift);c.lineJoin=c.lineCap='round'
 }
 const active=new Set(),pressed=new Set()
+const fullField=[1,2,3,4,5,6,7,8,9,10,11,12,13,23,24,28,29,30,31,40,41].includes(id)
+const trace=[8,11,20,21,22,32,34].includes(id)
+function cancelContact(pointer){
+ if(instance?.cancel)instance.cancel(pointer)
+ else if([5,7,9,32].includes(id))instance?.up?.(180,240,pointer)
+}
 function resetInput(){
  const held=hold
  hold=null
@@ -204,10 +211,7 @@ function resetInput(){
  for(const k of pressed)instance?.key?.(k,false)
  pressed.clear()
  if(instance?.blur)instance.blur()
- else if(held!=null){
-  if(instance?.cancel)instance.cancel()
-  else if([5,7,10,11].includes(id))instance?.up?.(180,240,held)
- }
+ else if(held!=null)cancelContact(held)
 }
 let portrait=innerHeight>=innerWidth
 function syncView(){
@@ -226,26 +230,44 @@ observer.observe(canvas);signal.addEventListener('abort',()=>observer.disconnect
 fitView()
 instance=factory(id)(id,g)
 function handle(e){
- if(ended||done||!instance)return
- const type=e.type.slice(7)
+ if(ended||done||!instance||host.inert)return
+ const type=e.type.slice(7),pid=e.pointerId
+ if(type==='cancel'){
+  if(active.delete(pid))cancelContact(pid)
+  if(hold===pid)hold=null
+  return
+ }
+ if(type!=='down'&&!active.has(pid)&&!(type==='move'&&e.pointerType==='mouse'&&hold==null&&!instance.multi))return
+ const box=canvas.getBoundingClientRect()
+ if(!box.width||!box.height)return
+ const sx=canvas.width/(2*box.width),sy=canvas.height/(2*box.height)
+ const raw=(e.clientX-box.left)*sx-g.side,y=(e.clientY-box.top)*sy-g.above
+ const touch=e.pointerType==='touch'
  if(type==='down'){
+  if(!fullField&&(raw<0||raw>=360||y<0||y>=480))return
   if(hold!=null&&!instance.multi){
    if(e.isPrimary===false&&canvas.hasPointerCapture(hold))return
    resetInput()
   }
-  hold=e.pointerId;active.add(hold)
-  try{canvas.setPointerCapture(hold)}catch{}
+  hold=pid;active.add(pid)
+  try{canvas.setPointerCapture(pid)}catch{}
  }
- if(!instance.multi&&hold!==e.pointerId&&!(type==='move'&&e.pointerType==='mouse'&&hold==null))return
- const box=canvas.getBoundingClientRect(),rawX=(e.clientX-box.left)*canvas.width/(2*box.width)-g.side,x=Math.max(0,Math.min(360,rawX)),y=(e.clientY-box.top)*canvas.height/(2*box.height)-g.above
- if(type==='up'||type==='cancel'){active.delete(e.pointerId);if(hold===e.pointerId)hold=null}
- if(type==='down'&&(rawX<0||rawX>=360||y<0||y>=480)&&![1,2,3,4,5,6,7,8,9,10,11,12,13,23,24,40,41].includes(id)){hold=null;return}
- if(type==='cancel'&&instance.cancel)instance.cancel()
- else instance[type==='cancel'?'up':type]?.(x,y,e.pointerId,e.pointerType)
- e.preventDefault()
+ if(type==='up'){active.delete(pid);if(hold===pid)hold=null}
+ // Keep the shape of quick curves between frames (notably fruit and star trails).
+ if(trace&&type==='move'&&touch&&e.getCoalescedEvents){
+  const samples=e.getCoalescedEvents()
+  for(let i=0;i<samples.length-1;i++){
+   const p=samples[i]
+   instance.move?.(Math.max(0,Math.min(360,(p.clientX-box.left)*sx-g.side)),(p.clientY-box.top)*sy-g.above,pid,e.pointerType)
+  }
+ }
+ instance[type]?.(Math.max(0,Math.min(360,raw)),y,pid,e.pointerType)
+ if(e.cancelable)e.preventDefault()
 }
 canvas.addEventListener('lostpointercapture',e=>{
- if(active.has(e.pointerId))resetInput()
+ if(!active.delete(e.pointerId))return
+ if(hold===e.pointerId)hold=null
+ cancelContact(e.pointerId)
 },{signal})
 for(let k of ['down','move','up','cancel'])canvas.addEventListener('pointer'+k,handle,{signal})
 for(let k of ['keydown','keyup'])window.addEventListener(k,e=>{if(!e.repeat)instance?.key?.(e.code,k==='keydown');if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()},{signal})

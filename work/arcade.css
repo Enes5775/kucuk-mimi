@@ -163,3 +163,11 @@ body:has(#game .playing,#game .mp-main) #pauseGame{display:flex}
 #game .arcbox>*,#game .mp-box>*{flex-shrink:0}
 #game .arcprimary,#game .mp-start,#pausePanel button,#pauseGame{touch-action:manipulation}
 #game #arcade:not(.playing),#game>.miniPet{height:100dvh}
+
+@media (any-pointer:coarse){
+ #game .arcbox .arcprimary,#game .arcbox .arcsecondary,#game .miniPet .mp-start,#pausePanel button{min-height:44px}
+ #game .mp-pads{padding-bottom:max(12px,2dvh)}
+ #game .mp-pads button{min-width:44px;min-height:44px}
+ #game .mp-grid button:active,#game .mp-pool button:active{filter:brightness(1.09)}
+ #game .arena canvas,#game .mp-area{touch-action:none;overscroll-behavior:none}
+}

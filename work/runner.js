@@ -35,7 +35,7 @@ export function runner(g){
  function move(a,b){
    if(!pointer)return
    const dx=a-pointer.a,dy=b-pointer.b
-   if(max(abs(dx),abs(dy))<14)return
+   if(max(abs(dx),abs(dy))<pointer.threshold)return
    pointer=null
    steer(abs(dx)>abs(dy)?Math.sign(dx):dy<0?'up':'down')
  }
@@ -213,7 +213,7 @@ export function runner(g){
    item(magnet?'star':'heart',265,25,22)
    text(magnet?'×2 • '+Math.ceil(magnet)+' sn':chain+' / 12',308,26,14,ink)
  }
- return {draw,update,down(a,b){pointer={a,b}},move,
+ return {draw,update,cancel(){pointer=null},down(a,b,id,type){pointer={a,b,threshold:type==='touch'?Math.min(18,10/(g.scale||1)):14}},move,
    up(a,b){move(a,b);if(pointer)steer(a<106?-1:a>254?1:b>405?'down':'up');pointer=null},
    key(code,pressed){if(pressed&&keymap[code])steer(keymap[code])}}
 }
