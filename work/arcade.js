@@ -11,7 +11,7 @@ import {studio,help as st} from './studio'
 import {titles,category,drawCover} from './covers'
 import {startGame as oldGame} from './games'
 const legacy={16:'cards',33:'rhythm',37:'catch',38:'berry',39:'bubble'}
-const helps={41:'Yeşil çizgiyi yakalayınca ekrana dokun veya boşluğa bas. İkinci paketten sonra dönen kırmızı disklerden kaç. Her dört teslimatta yön değişir!',40:"Üç parçayı istediğin sırayla sürükle veya seçip kareye dokun. Dolu satır ve sütunlar silinir. Tahtayı boşalt, 250 puan kazan ve renkleri değiştir!",...m,...l,...s,...st}
+const helps={41:'Yeşil çizgiyi yakalayınca ekrana dokun veya boşluğa bas. İkinci paketten sonra dönen kırmızı disklerden kaç. Her dört teslimatta yön değişir!',40:"Parçayı sürükle veya seçip tahtaya dokun. Dolu satır ve sütunlar silinir. Boş tahta +250 puan! Sağ üstteki ok son hamleyi geri alır.",...m,...l,...s,...st}
 const filters=['Tümü','Aksiyon','Bulmaca','Spor','Atölye','Bonus']
 let filter=0,scroll=0,last=0
 // Finishing one mini-game never gates another. Save each track separately.
@@ -166,6 +166,7 @@ if(puzzle)root.querySelector('.arcbar').firstElementChild.insertAdjacentHTML('af
 const canvas=root.querySelector('canvas'),c=canvas.getContext('2d'),label=root.querySelector('b'),clock=root.querySelector('.arcbar span'),hint=root.querySelector('.hint')
 let showLives
 const g={...art(c),c,above:0,below:0,side:0,campaign:puzzle,level,t:0,score:0,best:Number(best)||0,tone:api.tone,pose:api.act,photo:api.photo,name:api.name,
+ restoreScore(n){g.score=n;label.textContent=n;particles.length=0},
  add(n,x=180,y=180){
  g.score=Math.max(0,g.score+n);label.textContent=g.score
  if(n)particles.push({x,y,age:0,vx:0,vy:-52,n})

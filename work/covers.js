@@ -29,16 +29,18 @@ if(id===41){
  const colors=['#ff7496','#ffc85c','#62e6ce','#b594ff','#7ec9ff']
  const phase=t%3
  round(127,11,151,150,17,'#402f69','#fff4d9',3)
- for(let j=0;j<6;j++)for(let i=0;i<6;i++){
-  const u=137+i*22,v=21+j*22
-  round(u,v,20,20,5,'#594682')
-  const falling=j===3&&i>=2&&i<=4
-  if(!falling&&['......','.....3','0....3','11...3','002.44','022.4.'][j][i]==='.')continue
-  if(j===3&&phase>2.25)continue
-  const z=falling?v-60*Math.max(0,1-phase*.65):v
-  const col=falling?2:Number(['......','.....3','0....3','11...3','002.44','022.4.'][j][i])
-  round(u,z,20,20,5,j===3&&phase>1.9?'white':colors[(col+Math.floor(t/3))%5])
-  round(u+3,z+2,14,5,3,'#ffffff6b')
+ const rows=['........','.......3','1......3','11....33','002...44','..2..1.4','222.11..','...33.00']
+ for(let j=0;j<8;j++)for(let i=0;i<8;i++)round(135+i*17,19+j*17,16,16,4,'#594682')
+ for(let j=0;j<8;j++)for(let i=0;i<8;i++){
+  const u=135+i*17,v=19+j*17
+  const falling=j===4&&i>=3&&i<=5
+  if(!falling&&rows[j][i]==='.')continue
+  if(j===4&&phase>2.25)continue
+  const z=falling?v-64*Math.max(0,1-phase*.65):v
+  const col=falling?2:Number(rows[j][i])
+  round(u,z,16,16,4,j===4&&phase>1.9?'white':colors[(col+Math.floor(t/3))%5])
+  round(u+2,z+1,11,4,2,'#ffffff85')
+  if((i+j)%3===0)item('heart',u+8,z+9,8)
  }
  pet(78,y+10,116,phase>1.9?'wink':'happy',b*.08)
  item('star',58,28+b*4,34,.2*b)
