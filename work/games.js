@@ -179,6 +179,7 @@ export function startGame(key,host,api){
     return [(a.x+a.width*.5-b.x)*100/b.width,(a.y+a.height*.5-b.y)*100/b.height];
   }
   function play(){
+    api.onPlay?.()
     stop();
     api.sound('tap');
     lives=3;points=time=0;control=new AbortController();

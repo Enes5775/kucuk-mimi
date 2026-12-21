@@ -93,7 +93,7 @@ export function factory(id){return id===41?(_,g)=>orbit(g):id===40?(_,g)=>blocks
 export function startGame(key,host,api){
 if(Object.values(legacy).includes(key)){
  const id=Number(Object.keys(legacy).find(i=>legacy[i]===key))
- const stop=oldGame(key,host,{...api,level:tier(id),advance:n=>advance(id,n)})
+ const stop=oldGame(key,host,{...api,level:tier(id),advance:n=>advance(id,n),onPlay:()=>reportStart(id)})
  host.insertAdjacentHTML('beforeend',home);const el=host.lastChild;el.classList.add('oldhome');el.onclick=api.home
  return stop
 }
@@ -192,6 +192,7 @@ if((id===22||id===21&&puzzle)&&!done&&tier(id)>1){const pick=document.createElem
 start.onclick=()=>{level=next;loadBest();play()};start.focus({preventScroll:true})
 }
 function play(){
+reportStart(id)
 stop();ended=false;shot=null;control=new AbortController()
 duration=creative||endless||id===21||id===22||id===24?0:id===31?90+10*(level-1):puzzle?60+5*(level-1):45
 let failed=false,done='',particles=[],hold=null
@@ -341,4 +342,7 @@ loop(prev)
 }
 screen()
 return stop
+}
+function reportStart(id){
+ window.dispatchEvent(new CustomEvent('mimi:start',{detail:id}))
 }

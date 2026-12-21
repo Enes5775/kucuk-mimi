@@ -22,6 +22,8 @@ await page.evaluate(()=>{
 step()
 window.query=s=>document.querySelector(s)
 window.click=s=>{let el=query(s);if(!el)throw Error('Missing '+s);el.click()}
+window.starts=[]
+window.addEventListener('mimi:start',event=>window.starts.push(event.detail))
 click('[data-menu=games]')
 if(document.querySelectorAll('.ac-card').length!==41)throw Error('count')
 window.atlas=document.createElement('canvas');atlas.width=1080;atlas.height=1680
@@ -33,12 +35,15 @@ const legacy=[16,33,37,38,39]
 for(let id=1;id<=41;id++){
 const result=await page.evaluate(id=>{
 const check=(cond,why)=>{if(!cond)throw Error('Game '+id+': '+why)}
+window.starts.length=0
 click('[data-id="'+id+'"]')
+check(!window.starts.length,'preview counted as play')
 if(query('.miniPet')){
- click('.mp-start');step(2);check(query('.mp-area'),'legacy play');click('.mp-close');return 'legacy'
+ click('.mp-start');check(window.starts.join(',')===String(id),'legacy start count');step(2);check(query('.mp-area'),'legacy play');click('.mp-close');return 'legacy'
 }
 check(query('.arcbox p')?.textContent.length>18,'instructions')
 click('.arcprimary')
+check(window.starts.join(',')===String(id),'start count')
 step(6)
 const el=query('.arena canvas'),r=el.getBoundingClientRect();el.setPointerCapture=()=>{}
 check(r.width>220&&r.height>290&&r.bottom<=innerHeight+1,'size '+r.width+'x'+r.height)
