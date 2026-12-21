@@ -1,8 +1,8 @@
 import {art} from './art'
-export const titles=['','Çilek Yağmuru','Bulut Macerası','Serbest Düşüş','Nilüfer Zıplaması','Roket Rakun','Bulut Sörfü','Kaykaycı Rakun','Orman Koşusu','Minik Araba','Yuvarlanan Rakun','Meyve Dilimleme','Balon Partisi','Minik Balık','Renk Eşleştirme','Üzgün Rakunu Bul','Rakun Hafızası','Melodi Hafızası','Saklambaç','Kalp Patlatma','Yıldız Patlatma','Tatlı Eşleştirme','Kurabiye Bağlama','Hediye Kulesi','Şeker Tuğlaları','Donut Bulmacası','Uykucu Hayvanlar','Kayan Rakunlar','Rakun Basketbolu','Minik Futbol','Plaj Voleybolu','Mini Bilardo','Pasta Atölyesi','Rakun Dansı','Müzik Odası','Çiçek Atölyesi','Fotoğraf Stüdyosu','Kalp Yakalama','Çilek Toplama','Balon Zinciri']
-const themes='garden sky sunset sea night sky sunset forest garden candy garden sky ocean candy sunset candy night forest candy night candy sunset sky candy candy night forest sunset garden sea forest candy night sky garden sunset sunset garden sky'.split(' ')
+export const titles=['','Çilek Yağmuru','Bulut Macerası','Serbest Düşüş','Nilüfer Zıplaması','Roket Rakun','Bulut Sörfü','Kaykaycı Rakun','Orman Koşusu','Minik Araba','Yuvarlanan Rakun','Meyve Dilimleme','Balon Partisi','Minik Balık','Renk Eşleştirme','Üzgün Rakunu Bul','Rakun Hafızası','Melodi Hafızası','Saklambaç','Kalp Patlatma','Yıldız Patlatma','Tatlı Eşleştirme','Kurabiye Bağlama','Hediye Kulesi','Şeker Tuğlaları','Donut Bulmacası','Uykucu Hayvanlar','Kayan Rakunlar','Rakun Basketbolu','Minik Futbol','Plaj Voleybolu','Mini Bilardo','Pasta Atölyesi','Rakun Dansı','Müzik Odası','Çiçek Atölyesi','Fotoğraf Stüdyosu','Kalp Yakalama','Çilek Toplama','Balon Zinciri','Mimi Blokları']
+const themes='garden sky sunset sea night sky sunset forest garden candy garden sky ocean candy sunset candy night forest candy night candy sunset sky candy candy night forest sunset garden sea forest candy night sky garden sunset sunset garden sky night'.split(' ')
 const accents='berry cloud star leaf star cloud gem leaf star gem orange balloon fish flower heart star star leaf heart star candy cookie gift gem donut star leaf basket soccer ball pool cake star star flower heart heart berry balloon'.split(' ')
-export const category=id=>id<=13?1:id<=27?2:id<=31?3:id<=36?4:5
+export const category=id=>id===40?2:id<=13?1:id<=27?2:id<=31?3:id<=36?4:5
 export function drawCover(canvas,id,t){
 const c=canvas.getContext('2d'),g=art(c),{circle,round,item,pet,text,path,ellipse}=g
 c.save();c.scale(canvas.width/300,canvas.height/170);c.lineCap='round';c.lineJoin='round'
@@ -18,7 +18,24 @@ else if(k==='gift')block(x,y,'#fb628d')
 else if(k==='soccer'||k==='pool'){circle(x,y,w*.46,k==='soccer'?'white':'#433850','#533f60',2);circle(x,y,w*.22,k==='soccer'?'#433850':'white');if(k==='pool')text('8',x,y,17);else for(let j=0;j<5;j++)circle(x+w*.37*Math.cos(j*1.257+t),y+w*.37*Math.sin(j*1.257+t),w*.085,'#433850')}
 else item(k==='candy'?'cake':k,x,y,w,.17*b)
 }
-if([1,11,12,37,38,39].includes(id)){
+if(id===40){
+ const colors=['#ff7496','#ffc85c','#62e6ce','#b594ff','#7ec9ff']
+ const phase=t%3
+ round(127,11,151,150,17,'#402f69','#fff4d9',3)
+ for(let j=0;j<6;j++)for(let i=0;i<6;i++){
+  const u=137+i*22,v=21+j*22
+  round(u,v,20,20,5,'#594682')
+  const falling=j===3&&i>=2&&i<=4
+  if(!falling&&['......','.....3','0....3','11...3','002.44','022.4.'][j][i]==='.')continue
+  if(j===3&&phase>2.25)continue
+  const z=falling?v-60*Math.max(0,1-phase*.65):v
+  const col=falling?2:Number(['......','.....3','0....3','11...3','002.44','022.4.'][j][i])
+  round(u,z,20,20,5,j===3&&phase>1.9?'white':colors[(col+Math.floor(t/3))%5])
+  round(u+3,z+2,14,5,3,'#ffffff6b')
+ }
+ pet(78,y+10,116,phase>1.9?'wink':'happy',b*.08)
+ item('star',58,28+b*4,34,.2*b)
+}else if([1,11,12,37,38,39].includes(id)){
 pet(149,y+7,118,'happy',b*.1)
 for(let j=0;j<4;j++){
 const yy=(t*42+j*64)%228-30

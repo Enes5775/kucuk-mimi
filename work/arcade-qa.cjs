@@ -17,20 +17,20 @@ window.step=(n=1)=>{for(let i=0;i<n;i++){
 }}
 })
 await page.goto(pathToFileURL(path.resolve('../outputs/Mimi.html')).href)
-if(process.argv.includes('--expert'))await page.evaluate(()=>{for(let i=1;i<=39;i++)localStorage.setItem('kucuk-mimi.tier.'+i+([21,22,39].includes(i)?'.v2':''),i===21?100:i===22?'50':i===39?'6':'5')})
+if(process.argv.includes('--expert'))await page.evaluate(()=>{for(let i=1;i<=40;i++)localStorage.setItem('kucuk-mimi.tier.'+i+([21,22,39].includes(i)?'.v2':''),i===21?100:i===22?'50':i===39?'6':'5')})
 await page.evaluate(()=>{
 step()
 window.query=s=>document.querySelector(s)
 window.click=s=>{let el=query(s);if(!el)throw Error('Missing '+s);el.click()}
 click('[data-menu=games]')
-if(document.querySelectorAll('.ac-card').length!==39)throw Error('count')
+if(document.querySelectorAll('.ac-card').length!==40)throw Error('count')
 window.atlas=document.createElement('canvas');atlas.width=1080;atlas.height=1680
 window.idx=0;window.snap=()=>{
  const c=atlas.getContext('2d');c.drawImage(query('.arena canvas'),idx%6*180,Math.floor(idx/6)*240,180,240);idx++
 }
 })
 const legacy=[16,33,37,38,39]
-for(let id=1;id<=39;id++){
+for(let id=1;id<=40;id++){
 const result=await page.evaluate(id=>{
 const check=(cond,why)=>{if(!cond)throw Error('Game '+id+': '+why)}
 click('[data-id="'+id+'"]')
@@ -54,11 +54,11 @@ else if(id===31)input(180,354,180,462)
 else if(id===9){window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowRight'}));step(12)}else if(id===8||id===13)step(10);else input(145,185,199,255)
 step(1)
 snap()
-if(id>=32){
+if(id>=32&&id<=36){
  click('.finish');step(1)
  if(id!==34)check(query('.arcbox img')?.src.startsWith('data:image/png'),'export')
 }else{
- if(id<=13||[19,21,22,23,24].includes(id)){
+ if(id===40||id<=13||[19,21,22,23,24].includes(id)){
 check(!query('.arcbar .lv')||id===22||id===21,'unexpected level')
 if([4,23,24].includes(id)){if(id===23||id===24)step(270);check(query('.arena')||id!==23,'tower ended early')}
 if(query('.arena')){click('.toList');return 'survival'}

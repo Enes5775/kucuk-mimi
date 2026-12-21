@@ -6,10 +6,10 @@ export const help={
   13:'Mimi’yi sürükle veya oklarla yüzdür. Küçükleri ye, ünlemlilerden kaç. İnci beş saniye korur ve küçük balıkları çeker. Büyüyerek yedi denizi keşfet!',
   23:'Dokun ve hediyeyi bırak. Taşan her parça kesilir. Kulenin yanına üç kez düşürmeden ne kadar yükselebilirsin?',
   24:'Dokunarak başlat, yastığı kaydırarak topu sektir. Yıldızlar komşu şekerleri de kırar. Her dalgada top biraz daha hızlanır!',
-  28:'Sahaya basılı tut ve noktalı çizgiyle nişan al. Hareketli çemberi hedefle, atış için bırak.',
-  29:'Kalede boş bir köşeye basılı tut. Rakip kaleci uzaklaştığında bırakarak şut çek.',
-  30:'Mimi’yi kendi sahanda sağa sola sürükle. Topun altına girince Mimi sıçrar. Topu rakibin sahasına düşür!',
-  31:'Beyaz toptan geriye doğru çekip bırak. Çizgi nişan yönünü, çekiş mesafesi gücü gösterir. Tüm renkli topları ceplere gönder.'
+  28:'Basılı tut, çemberin gideceği yere nişan al ve bırak. Tam ortadan geçirince üç puan, üst üste üçüncü basketten itibaren bir ek puan kazan!',
+  29:'Kalede boş bir köşeyi hedefle ve kaleci uzaklaşınca bırak. Yıldızlı köşeye atılan gol üç puan! Kaleci zamanla şut yönüne atlamayı öğrenir.',
+  30:'Soldaki Mimi’yi sürükle. Topu tam ortada karşıla ve hızlı bir smaç vur. Kenardan karşılarsan topu o tarafa yönlendirirsin.',
+  31:'Beyaz toptan geriye çekip bırak. Çekiş mesafesi gücü belirler. Renkli topları ceplere gönder. Altın cep ve banttan seken renkli top bonus kazandırır. Beyazı düşürmek bir puan götürür.'
 }
 const tau=Math.PI*2, sin=Math.sin, cos=Math.cos, abs=Math.abs,
   clamp=(x,a,b)=>Math.max(a,Math.min(x,b)),rand=(a,b)=>a+Math.random()*(b-a),
@@ -453,9 +453,30 @@ function bricks(g){
   }
 }
 
+function stands(g,base,accent){
+  const c=g.c
+  const edge=20*Math.ceil(g.side/20)
+  g.round(-edge,base-60,360+edge*2,63,0,'#655583')
+  for(let row=0;row<3;row++){
+    g.round(-edge,base-47+row*18,360+edge*2,6,0,'#9481b1')
+    for(let k=-edge/20;k<18+edge/20;k++){
+      const x=k*20+6+row%2*9,y=base-55+row*18+2*sin(g.t*5+k*7+row)
+      const col=colors[Math.abs(k*5+row*7)%6]
+      g.circle(x,y+3,7.3,col)
+      g.circle(x,y-2,5.4,(k+row)%3?'#ffe4c3':'#bf8d83')
+    }
+  }
+  g.round(-edge,base-13,360+edge*2,16,0,accent)
+  for(let x=0;x<360;x+=60){
+    g.item('star',x+30,base-5,12)
+    path(c,[x+7,base-5,x+18,base-5],'#fff8',2)
+    path(c,[x+42,base-5,x+53,base-5],'#fff8',2)
+  }
+}
 function hoops(g){
   const c=g.c,H=186,X=180,Y=399
   let aim=null,x=X,y=Y,t=0,hoop=180,previous=180,flight=false,flash=0,tries=0,phase=0
+  let streak=0,clean=false
   g.hint('Çemberin gideceği yere nişan al')
   const move=u=>{if(aim!==null&&!flight)aim=clamp(u,23,337)}
   function shoot(){
@@ -476,23 +497,27 @@ function hoops(g){
     down(u){if(!flight){aim=X;move(u)}},move,up(u){move(u);shoot()},
     update(dt){
       phase+=dt*(1.01+tier(g)*.11+Math.min(tries,13)*.032+pace(g)*.28)
-      previous=hoop;hoop=180+103*sin(phase)
+      previous=hoop;hoop=180+103*sin(phase+pace(g)*.21*sin(phase*2.2))
       flash=Math.max(0,flash-dt)
       if(!flight)return
       const old=t;t+=dt/.88;x=Xat(t);y=Yat(t)
       if(old<1&&t>=1){
         const center=previous+(hoop-previous)*(1-old)/(t-old)
-        if(abs(aim-center)<29){
-          flash=.55;g.add(2,hoop,H);g.burst(hoop,H,'#ffde75')
-          g.tone(580,.19,'triangle',940);g.tone(700,.27,'sine',1190)
-        }else g.tone(213,.21,'triangle',112)
+        if(abs(aim-center)<28-4*pace(g)){
+          clean=abs(aim-center)<10;streak++
+          flash=.55;g.add((clean?3:2)+(streak>=3?1:0),hoop,H);g.burst(hoop,H,clean?'#ffde75':'#fff')
+          g.tone(clean?740:580,.19,'triangle',940);g.tone(700,.27,'sine',1190)
+        }else{streak=0;g.tone(213,.21,'triangle',112)}
       }
       if(t>1.41){flight=false;aim=null;t=0;x=X;y=Y}
     },
     draw(){
       g.sky('sunset')
+      stands(g,326,'#af4b80')
       g.round(-5-g.side,326,370+2*g.side,165+g.below,8,'#e5a175')
-      for(let i=0;i<10;i++)path(c,[i*44-18,480+g.below,80+i*22,326],'#cb815f',1.3)
+      for(let i=-Math.ceil(g.side/22);i<10+g.side/22;i++)path(c,[i*44-18,480+g.below,80+i*22,326],'#cb815f',1.3)
+      path(c,[56,326,18,395,342,395,304,326],'#fff3dc',3)
+      oval(c,180,396,161,48,'#fff3dc')
       oval(c,180,396,157,45,'#ffd6a9')
       g.round(hoop-6,H-100,12,229,4,'#956a9c')
       g.round(hoop-62,H-90,124,89,10,'#fff5ed','#ec7494',5)
@@ -503,13 +528,16 @@ function hoops(g){
         for(let i=1;i<=17;i++)g.circle(Xat(i/17),Yat(i/17),3.5,'#fff','#b9788a',1)
         g.circle(aim,H,12,'#ffe88a85','#fff',2)
       }
-      g.pet(76,387+sin(g.t*3)*3,89,flash?'happy':'wow',-.09)
+      oval(c,76,431,36,6,'#954c5c44')
+      oval(c,x,419,flight?13:24,5,'#954c5c44')
+      g.pet(76,387+sin(g.t*3)*3-22*sin(Math.PI*flash/.55),89,flash?'happy':'wow',-.09)
       basketball(x,y,flight?Math.max(13,24-11*t):24)
       const sag=flash?11*sin(flash*19):0
       for(let i=-3;i<=3;i++)path(c,[hoop+i*12,H,hoop+i*7+sag,H+42],'#fff',2.5)
       for(let i=1;i<4;i++)path(c,[hoop-36+5*i+sag*i/3,H+i*14,hoop+36-5*i+sag*i/3,H+i*14],'#fff',2)
       g.round(hoop-42,H-3,84,8,4,flash?'#ffdc5f':'#ff6848')
-      if(!flight&&aim===null)cap(g,180,453,'Basılı tut ve bırak',158)
+      if(clean&&flash)cap(g,hoop,H-116,'Tam isabet!',110)
+      if(streak>1)cap(g,180,454,streak+' seri'+(streak>=3?'  ★ +1':''),112)
     }
   }
 }
@@ -518,6 +546,8 @@ function penalty(g){
   const c=g.c,level=tier(g)
   let step=0,reach=47
   let ball=null,target=null,x=180,y=401,keeper=180,phase=0,shots=0,feedback='',win=false
+  const corners=[[65,117],[295,204],[295,117],[65,204]]
+  let star=0,dive=0
   g.hint('Kalecinin uzanamadığı köşeyi seç')
   const move=(u,v)=>{if(target&&!ball)target={x:clamp(u,47,313),y:clamp(v,103,222)}}
   return{
@@ -525,36 +555,48 @@ function penalty(g){
     up(u,v){if(target&&!ball){move(u,v);ball=target;target=null;phase=0;shots++;g.tone(177,.14,'triangle',59)}},
     update(dt){
       step+=dt*(1.52+.13*level+.72*pace(g))
-      keeper=180+114*sin(step+.32*sin(g.t*1.5))
+      const patrol=180+110*sin(step+.32*sin(g.t*1.5))
+      dive=ball?clamp(ball.x-patrol,-1,1)*Math.min(26,shots*2)*clamp((phase-.42)*1.9,0,1):0
+      keeper=clamp(patrol+dive,55,305)
       reach=47+level*2+Math.min(13,shots*.88)
       if(!ball)return
       const old=phase;phase+=dt/.51
       const progress=Math.min(phase,1)
       x=180+(ball.x-180)*progress;y=401+(ball.y-401)*progress-145*progress*(1-progress)
       if(old<1&&phase>=1){
-        win=abs(ball.x-keeper)>reach+14
-        if(win){g.add(1,x,y);g.burst(x,y,'#ffe675');g.tone(750,.33,'triangle',1200)}
+        const [sx,sy]=corners[star],bonus=dist(x-sx,y-sy)<=23
+        win=dist(ball.x-keeper,(ball.y-166)*.67)>reach+14
+        if(win){g.add(bonus?3:1,x,y);g.burst(x,y,'#ffe675');g.tone(bonus?980:750,.33,'triangle',1200)}
         else g.tone(350,.29,'triangle',165)
-        feedback=win?'Gol!':'Kaleci kurtardı!'
+        feedback=win?(bonus?'Yıldızlı gol!':'Gol!'):'Kaleci kurtardı!'
       }
       if(phase>=1&&!win)y+=(phase-1)*105
-      if(phase>2.25){ball=null;feedback='';x=180;y=401}
+      if(phase>2.25){ball=null;feedback='';x=180;y=401;star=(star+1+Math.floor(rand(0,3)))%4}
     },
     draw(){
       g.sky('garden')
+      stands(g,211,'#338cb1')
       for(let i=0;i<9+g.below/30;i++)g.round(-2-g.side,211+30*i,364+2*g.side,31,0,i%2?'#81ce8a':'#76c784')
       path(c,[32,220,-18,349,378,349,328,220],'#fff9',3)
-      g.round(29,86,302,155,4,'#439687','#fff',9)
+      oval(c,180,245,150,11,'#30694955')
+      g.round(29,86,302,155,4,g.grad(86,241,'#295c78','#469987'),'#fff',9)
+      path(c,[30,86,60,111,300,111,330,86],'#fff8',2)
+      path(c,[30,240,60,214,60,111],'#fff7',2)
+      path(c,[330,240,300,214,300,111],'#fff7',2)
       for(let i=1;i<15;i++)path(c,[30+i*20,90,30+i*20,236],'#fff7',1.4)
       for(let i=1;i<8;i++)path(c,[33,86+i*20,327,86+i*20],'#fff7',1.4)
+      const [sx,sy]=corners[star]
+      g.circle(sx,sy,23,'#ffcf3844','#ffdf79',2)
+      g.item('star',sx,sy,28+sin(g.t*6)*3,.2*sin(g.t*4))
       oval(c,keeper,233,55,8,'#1e73596c')
-      g.pet(keeper,180-abs(cos(g.t*4))*10,103,feedback&&win?'sad':'happy',sin(g.t*3)*.16)
+      g.pet(keeper,180-abs(cos(g.t*4))*10,103,feedback&&win?'sad':'happy',sin(g.t*3)*.16+dive*.017)
       for(const s of [-1,1])orb(g,keeper+s*reach,166+sin(g.t*5+s)*14,12,'#ffb637')
       if(target){
         for(let i=1;i<12;i++)g.circle(180+(target.x-180)*i/12,401+(target.y-401)*i/12,3,'white')
         g.circle(target.x,target.y,16,'#ffee6077','#ffe465',3);g.circle(target.x,target.y,4,'#fff')
       }
       const r=ball?24-12*Math.min(phase,1):24
+      oval(c,x,ball?425-Math.min(1,phase)*171:425,r,5,'#20485055')
       c.save();c.translate(x,y);c.rotate(ball?phase*7:0)
       g.circle(0,0,r,'#fff','#735372',1.7)
       for(let j=0;j<6;j++){
@@ -571,11 +613,12 @@ function volley(g){
   const c=g.c,keys={},level=tier(g)
   const r=14,G=870
   let px=82,bot=268,tx=82,x,y,vx,vy,delay,pc=0,ai=0,hits=0,msg='',spin=0
+  let smash=false
   const move=u=>tx=clamp(u,28,149)
   function serve(){
     const duration=1.24-level*.023-.105*pace(g)
     x=270;y=330;vx=(rand(44,136)-270)/duration;vy=-G*duration/2
-    delay=1;hits=0
+    delay=1;hits=0;smash=false
   }
   serve()
   g.hint('Soldaki Mimi’yi topun altına taşı')
@@ -585,7 +628,7 @@ function volley(g){
       const dir=(keys.r?1:0)-(keys.l?1:0)
       if(dir)move(px+dir*325*dt)
       px+=clamp(tx-px,-550*dt,550*dt)
-      const speed=(hits>=5?35:90)+level*5+pace(g)*14
+      const speed=(hits>=5?41:96)+level*5+pace(g)*18
       bot+=clamp((x>180&&vx>0?clamp(x,212,332):270)-bot,-dt*speed,dt*speed)
       pc=Math.max(0,pc-dt);ai=Math.max(0,ai-dt)
       if(delay>0){delay-=dt;return}
@@ -598,11 +641,12 @@ function volley(g){
         const left=x<180,offset=x-(left?px:bot)
         if(abs(offset)<(left?46-level:Math.max(18,39+level-hits*3))){
           hits++
-          const duration=left?1.12:1.23-.012*Math.min(hits,10)-.019*level-.08*pace(g)
-          const dest=left?clamp(270+offset*1.34,205,335):rand(34,143)
+          smash=left&&abs(offset)<11
+          const duration=left?(smash?.9:1.12):1.23-.012*Math.min(hits,10)-.019*level-.08*pace(g)
+          const dest=left?(smash?(bot<270?334:206):clamp(270+offset*1.34,205,335)):rand(34,143)
           vy=-G*duration*.5;vx=(dest-x)/duration;y=330
-          if(left){pc=.35;g.add(1,x,y)}else ai=.35
-          g.tone(left?346:261,.14,'sine',left?602:420)
+          if(left){pc=.35;g.add(smash?2:1,x,y);if(smash)g.burst(x,y,'#ffb52e')}else ai=.35
+          g.tone(smash?620:left?346:261,.14,'sine',smash?940:left?602:420)
         }
       }
       if(y>411){
@@ -614,6 +658,16 @@ function volley(g){
     },
     draw(){
       g.sky('sea')
+      for(let i=0;i<7;i++){
+        const u=(i*73+g.t*12)%410-25
+        oval(c,u,294+i%3*12,12+4*sin(g.t+i),1.6,'#f8ffff94')
+      }
+      const boat=355-(g.t*14)%397
+      path(c,[boat-22,292,boat+22,292,boat+13,300,boat-14,300],'#b04f65',1,true)
+      path(c,[boat,291,boat,249],'#754768',2)
+      path(c,[boat-2,252,boat-2,288,boat-23,288],'#fff7dd',1,true)
+      path(c,[boat+2,258,boat+2,288,boat+20,288],'#ff8294',1,true)
+      for(let i=-1;i<14;i++)oval(c,i*30,331+sin(g.t*3+i)*3,19,6,'#fff9e0')
       g.round(-10-g.side,329,380+2*g.side,164+g.below,16,'#ffdfa0')
       for(let i=0;i<27;i++)oval(c,12+i*83%344,352+i*41%120,3,1.8,'#eeb675')
       path(c,[13,346,346,346,346,432,13,432,13,346],'#fffffd',3)
@@ -624,9 +678,10 @@ function volley(g){
       g.pet(bot,383-25*sin(ai/.35*Math.PI),69,'happy',ai?.26:0)
       g.round(bot-25,358-25*sin(ai/.35*Math.PI),50,7,4,'#71d0f1')
       if(delay<=0)oval(c,x,421,10+y*.018,4,'#b6756977')
+      if(smash)for(let j=4;j>0;j--)g.circle(x-vx*j*.018,y-vy*j*.018,15-j*2,'#ffbd448f')
       g.item('ball',x,y,37,spin)
       if(msg)cap(g,180,227,msg)
-      if(g.t<4)cap(g,86,455,'Sen',75)
+      if(smash)cap(g,86,455,'Smaç!',75)
     }
   }
 }
@@ -644,7 +699,7 @@ function pool(g){
     [[180,153],[169,134],[191,134],[158,115],[180,115],[202,115],[180,94]]
   ][level]
   setup.forEach(([x,y],i)=>add(x,y,colors[i]||'#f5de69'))
-  let ready=true,pull=null,flash=0
+  let ready=true,pull=null,flash=0,gold=1
   g.hint('Beyaz toptan geriye çek ve bırak')
   function move(x,y){
     if(!pull)return
@@ -656,17 +711,19 @@ function pool(g){
       const b=balls[i]
       if(b.out)continue
       b.x+=b.vx*dt;b.y+=b.vy*dt
-      if(pockets.some(([x,y])=>dist(b.x-x,b.y-y)<radius)){
-        if(i===0){b.vx=b.vy=0;b.out=true;g.tone(192,.23,'triangle',87)}
+      const pocket=pockets.findIndex(([x,y])=>dist(b.x-x,b.y-y)<radius)
+      if(pocket!==-1){
+        if(i===0){b.vx=b.vy=0;b.out=true;g.add(-1,b.x,b.y);g.tone(192,.23,'triangle',87)}
         else{
-          g.add(1,b.x,b.y);g.burst(b.x,b.y,b.col);g.tone(474,.24,'sine',1110)
+          const bonus=pocket===gold
+          g.add(1+(bonus?2:0)+(b.bank?1:0),b.x,b.y);g.burst(b.x,b.y,bonus?'#ffdc52':b.col);g.tone(bonus?780:474,.24,'sine',1110)
           balls.splice(i,1)
           if(balls.length===1){g.end('Masa tertemiz!');return true}
         }
         continue
       }
-      if(b.x<39||b.x>321){b.x=clamp(b.x,39,321);b.vx*=-.83}
-      if(b.y<45||b.y>435){b.y=clamp(b.y,45,435);b.vy*=-.83}
+      if(b.x<39||b.x>321){b.x=clamp(b.x,39,321);b.vx*=-.83;b.bank=true}
+      if(b.y<45||b.y>435){b.y=clamp(b.y,45,435);b.vy*=-.83;b.bank=true}
       const speed=dist(b.vx,b.vy),drag=Math.max(0,1-164*dt/(speed||1))
       b.vx*=drag;b.vy*=drag
     }
@@ -690,6 +747,7 @@ function pool(g){
       if(!pull)return
       move(x,y)
       if(pull.power>.05){
+        for(const b of balls)b.bank=false
         cue.vx=pull.dx*pull.power*703;cue.vy=pull.dy*pull.power*703
         g.tone(637,.07,'triangle',131);ready=false;g.hint('Masada '+(balls.length-1)+' renkli top var')
       }
@@ -707,17 +765,27 @@ function pool(g){
             if(!balls.slice(1).some(b=>dist(cue.x-b.x,cue.y-b.y)<24))break
           }
         }
+        gold=(gold+Math.floor(rand(1,6)))%6
         ready=true;g.hint('Geriye çekip nişan al')
       }
     },
     draw(){
       g.sky('night')
-      g.round(7,10,346,460,26,'#804058','#ffc49b',5)
+      g.round(7,10,346,460,26,g.grad(10,470,'#b05c58','#823d51','#602748'),'#ffc49b',5)
+      g.round(14,17,332,446,18,'#ffffff08','#552842',2)
       g.round(21,26,318,428,13,'#26796e','#6a314e',4)
-      g.round(29,35,302,410,7,'#319b86')
+      const felt=c.createRadialGradient(180,220,12,180,220,248)
+      felt.addColorStop(0,'#4abb9d');felt.addColorStop(1,'#197767')
+      g.round(29,35,302,410,7,felt)
+      g.circle(180,239,62,'#ffffff05','#ffffff33',2)
+      for(let i=0;i<8;i++)g.circle(180+55*cos(i*tau/8),239+55*sin(i*tau/8),2,'#ffffff38')
       c.save();c.globalAlpha=.18;g.pet(180,239,85);c.restore()
       path(c,[43,326,317,326],'#ffffff39',1)
-      for(const [x,y] of pockets)g.circle(x,y,radius-3,'#321f40','#ffc98a',3)
+      pockets.forEach(([x,y],i)=>{
+        g.circle(x,y,radius-3,'#211733',i===gold?'#ffdb57':'#be8978',i===gold?5:3)
+        g.circle(x,y+3,radius-8,'#100f24')
+        if(i===gold)g.item('star',x,y,18+3*sin(g.t*5))
+      })
       for(let i=1;i<8;i++)if(i!==4)for(let x of [14,346])g.circle(x,35+i*51.25,2.2,'#ffe2bb')
       if(ready&&pull&&pull.power){
         const {dx,dy,power}=pull

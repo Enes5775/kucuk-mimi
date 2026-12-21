@@ -158,3 +158,8 @@ body:has(#game .playing,#game .mp-main) #pauseGame{display:flex}
  #game #arcade.playing .arcbar .lv{margin-left:0}
  #game #arcade.playing .arcbar .lv:first-of-type{margin-left:auto}
 }
+
+#game .arcbox,#game .mp-box,#pausePanel{overscroll-behavior:contain;touch-action:pan-y;min-height:0}
+#game .arcbox>*,#game .mp-box>*{flex-shrink:0}
+#game .arcprimary,#game .mp-start,#pausePanel button,#pauseGame{touch-action:manipulation}
+#game #arcade:not(.playing),#game>.miniPet{height:100dvh}

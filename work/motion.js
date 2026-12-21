@@ -4,10 +4,10 @@ import {hills} from './hills'
 export const help={
   1:'Sepeti sürükle veya yön tuşlarıyla taşı. Bomba yakalamak ya da dört meyve kaçırmak bir can götürür!',
   2:'Rakun kendi zıplar, sen sağa sola sürükle. Yükseldikçe bulutlar daralır, mor bulutlar hareket eder!',
-  3:'Sağa sola kayarak mor taşları topla. Düşüş hızlandıkça geçitler daralır!',
+  3:'Sağa sola kayarak mor taşları topla. Hareketli geçitlerden geç, üç taşı art arda toplayıp bonus kazan!',
   4:'Sıradaki yaprağın yönüne dokun veya okları kullan. Halka dolmadan zıpla. Üst üste beş doğru adımda nilüfer bonusu kazan!',
-  5:'Basılı tutunca yüksel, bırakınca alçal. Kristallerin arası daralmadan yıldızları hedefle.',
-  6:'Bulutunu her yöne sürükleyerek uçurtmaları yakala. Gri bulutlar ilerledikçe çiftler hâlinde gelir!',
+  5:'Basılı tutunca yüksel, bırakınca alçal. Üç yıldızla bir kalkan kazan. Pembe kristaller hareket eder!',
+  6:'Bulutunu her yöne sürükleyerek uçurtmaları yakala. Altın uçurtma kısa süreli mıknatıs verir. Fırtına bulutlarından kaç!',
   7:'Konilerin üstünden zıpla, tabelaların altından eğilerek geç. Ekran düğmelerini veya yukarı ve aşağı oklarını kullan!',
   8:'Sağa sola kaydır, yukarı zıpla, aşağı kay! Kütükleri aş, dalların altından geç ve kalpleri topla. Yön tuşları da çalışır.',
   9:'Altın topla, garajda parçaları geliştir. Havada gaz burnu kaldırır, fren indirir. Roketi yokuşta kullan ve tekerlerinin üstüne in!',
@@ -230,7 +230,7 @@ export function motion(id,g){
   }
   function fall(){
     const p=control(),layers=[]
-    let last=180,dist=0
+    let last=180,dist=0,pass=0,streak=0
     g.hint('Kaya aralıklarına yönel')
     function move(x){p.target(x)}
     return {move,down:move,key:p.key,
@@ -239,22 +239,30 @@ export function motion(id,g){
         p.update(d,440);dist+=d*speed
         if(!layers.length||layers.at(-1).y<304+g.below){
           last=clamp(last+(Math.random()<.5?-1:1)*range(69,150),72,288)
-          layers.push({x:last,y:513+g.below,half:max(42,69-pace*24.3)})
+          layers.push({x:last,base:last,drift:++pass%3===0?12+pace*8:0,y:513+g.below,half:max(41,68-pace*25)})
         }
         for(let a of layers){
-          a.y-=d*speed
+          a.y-=d*speed;a.x=a.base+a.drift*sin(g.t*2.2+a.base)
           if(!a.past&&abs(a.y-128)<26&&abs(p.x-a.x)>a.half-14){
-            a.past=true;miss(p.x,128)
+            a.past=true;streak=0;miss(p.x,128)
           }
           if(!a.past&&a.y<128){
             a.past=true;const exact=abs(a.x-p.x)<19
-            score(exact?4:1,p.x,125,exact?710:360,exact)
+            streak=exact?streak+1:0
+            score(exact?streak%3===0?10:4:1,p.x,125,exact?710+streak%3*48:360,exact)
           }
         }
         if(layers[0].y< -44-g.above)layers.shift()
       },
       draw(){
         g.sky('sunset')
+        for(let i=0;i<12;i++){
+          const side=i%2?1:-1
+          const y=480+g.below-(i*69+dist*.4)%(580+g.above+g.below)
+          g.item('cloud',180+side*(158+27*sin(i)),y,116+i%3*17)
+        }
+        if(streak)g.counter=streak+' ♦'
+        else g.counter=''
         for(let i=0;i<17;i++){
           let x=(i*73)%360,y=500-(dist*(i%2?1.25:.8)+i*85)%540
           path([x,y,x,y+28],'#fff9ee90',2)
@@ -269,7 +277,10 @@ export function motion(id,g){
               for(let i=20;i<300;i+=44)path([i+8,-10,i,4,i+23,17],null,0,'#c77a86')
             })
           }
-          if(!a.past)g.item('gem',a.x,a.y,28,sin(g.t*5)*.12)
+          if(!a.past){
+            if(a.drift)for(const s of [-1,1])path([a.x+s*25,a.y-5,a.x+s*31,a.y,a.x+s*25,a.y+5],white,3)
+            g.item('gem',a.x,a.y,28,sin(g.t*5)*.12)
+          }
         }
         placed(p.x,128,sin(g.t*4)*.1,()=>{
           for(let a of [-41,-15,15,41])path([a,-40,a*.24,-5],white,2)
@@ -403,7 +414,7 @@ export function motion(id,g){
   }
 
   function rocket(){
-    let y=229,vy=0,power=false,dist=0,last=226
+    let y=229,vy=0,power=false,dist=0,last=226,charge=0,gate=0
     const gates=[]
     g.hint('Basılı tutunca yükselirsin')
     function hold(b){
@@ -412,20 +423,26 @@ export function motion(id,g){
     }
     return {down(){hold(true)},up(){hold(false)},key(k,b){if(['Space','ArrowUp'].includes(k))hold(b)},
       update(d){
-        const pace=progress(),speed=114+64.35*pace
+        const pace=progress(),speed=114+69*pace
         dist+=speed*d
         vy=clamp(vy+(power?-655:470)*d,-226,221)
         y+=vy*d
         if(y<35||y>448){y=clamp(y,35,448);vy=0}
         if(!gates.length||gates.at(-1).x<174){
           last=clamp(last+range(78,141)*(last<172?1:last>302?-1:Math.random()<.5?1:-1),121,359)
-          gates.push({x:397,y:last,r:max(59,94-31.5*pace)})
+          gates.push({x:397,y:last,base:last,wave:++gate%4===0,r:max(58,92-32*pace)})
         }
         for(let a of gates){
           a.x-=speed*d
-          if(!a.done&&abs(a.x-81)<36&&abs(a.y-y)>a.r-19){miss(81,y);a.done=true}
+          if(a.wave)a.y=a.base+18*sin(g.t*2.1+a.base)
+          if(!a.done&&abs(a.x-81)<36&&abs(a.y-y)>a.r-19){
+            if(charge===3){charge=0;g.burst(81,y,mint);g.tone(960,.3,'sine',430)}
+            else miss(81,y)
+            a.done=true
+          }
           if(!a.done&&a.x<81){
             const hit=abs(y-a.y)<33
+            if(hit)charge=min(3,charge+1)
             score(hit?4:1,81,y-14,hit?753:404,hit);a.done=true
           }
         }
@@ -433,23 +450,35 @@ export function motion(id,g){
       },
       draw(){
         g.sky('night')
+        g.counter=charge===3?'Kalkan':'★ '+charge+'/3'
+        const moon=240+34*cos(dist*.002),high=75+g.hudY*.58
+        oval(moon,high,65,9,null,'#ffd5eeaa',3)
+        g.circle(moon,high,38,g.grad(high-38,high+38,'#ffd3bf','#ef84ae'))
+        g.circle(moon-15,high-14,8,'#fff5e88a')
+        g.circle(moon+15,high+12,12,'#b567a255')
+        path([moon-65,high,moon-48,high+7,moon,high+11,moon+48,high+7,moon+65,high],'#ffeac9',4)
         for(let i=0;i<40;i++)g.circle(370-(i*181+dist*(i%3+1)*.45)%390,i*97%480,i%3*.6+1,'#fffd')
         for(const a of gates){
           for(let s of [-1,1])placed(a.x,a.y+s*a.r,0,()=>{
             c.scale(1,s)
-            path([0,0,23,30,23,400,-23,400,-23,30],white,2,'#af71e5')
-            path([0,0,10,36,10,380,-8,380,-8,36],null,0,'#d9afff')
+            const reach=480+(s<0?g.above:g.below)
+            path([0,0,23,30,23,reach,-23,reach,-23,30],white,2,a.wave?'#ee78b4':'#af71e5')
+            path([0,0,10,36,10,reach,-8,reach,-8,36],null,0,'#d9afff')
             path([-22,30,-7,36,11,36,23,30],'#fff0ff',2)
             path([0,8,-14,28],'#fff2ff',3)
           })
           if(!a.done)g.item('star',a.x,a.y,32,.18*sin(g.t*6))
         }
         placed(81,y,vy*.0018,()=>{
+          if(charge===3){
+            g.circle(0,1,44+2*sin(g.t*6),'#a3faff38','#a3faff',2)
+            g.item('star',38*cos(g.t*4),38*sin(g.t*4),16)
+          }
           const flame=power?27:11
           oval(-29-flame*.6,8,flame+sin(38*g.t)*5,10,'#ff9656')
           oval(-26-flame*.45,8,flame*.75,5,'#fff48a')
           path([-12,5,-34,-13,-34,26],ink,2,pink)
-          hero(0,-9,42)
+          hero(0,-15,42)
           oval(0,10,36,14,white,ink)
           path([20,-1,42,10,20,21],ink,2,pink)
           g.circle(0,10,8,'#80e7ff','#7064b0')
@@ -459,40 +488,49 @@ export function motion(id,g){
   }
   function surf(){
     const p=control(90),objects=[],trail=[]
-    let y=266,dest=266,next=0,count=0,dir=0
+    let y=266,dest=266,next=0,count=0,dir=0,magnet=0
     g.hint('Uçurtmaları topla, grilere dikkat!')
     function move(x,b){p.target(x);dest=clamp(b,54,442)}
     return {move,down:move,key(k,b){p.key(k,b);if(['ArrowUp','ArrowDown'].includes(k))dir=b?(k==='ArrowUp'?-1:1):0},
       update(d){
-        p.update(d,375);if(dir)dest=clamp(y+dir*d*295,54,442)
+        magnet=max(0,magnet-d);p.update(d,375);if(dir)dest=clamp(y+dir*d*295,54,442)
         y+=clamp(dest-y,-400*d,400*d)
         if(!trail.length||trail.at(-1).x<p.x-3||abs(y-trail.at(-1).y)>3)trail.push({x:p.x,y:y+21})
         trail.forEach(a=>a.x-=d*195)
         if(trail.length>35)trail.shift()
         if(g.t>next){
           const pace=progress(),target=range(106,374)
-          if(++count%3!==0)objects.push({x:395,y:target,base:target,good:true,v:151+pace*69.75})
+          if(++count%3!==0)objects.push({x:395,y:target,base:target,good:true,rare:count%5===0,v:151+pace*74})
           for(let j=0;j<(pace>16/45?2:1);j++){
             const h=target<232?target+range(105,175):target-range(105,175)
             const b=j?target<232?target-86:target+86:h
             objects.push({x:413+j*54,y:b,base:clamp(b,51,428),good:false,v:134+pace*84.6})
           }
-          next=g.t+1.18-pace*.45
+          next=g.t+1.15-pace*.46
         }
         for(let j=objects.length-1;j>=0;j--){
           const o=objects[j];o.x-=d*o.v;o.y=o.base+22*sin(o.x*.02+o.base)
+          if(o.good&&magnet&&hypot(o.x-p.x,o.y-y)<119){
+            o.x+=(p.x-o.x)*d*7;o.base+=(y-o.base)*d*7
+          }
           const hit=hypot(o.x-p.x,o.y-y)<(o.good?39:38)
-          if(hit){if(o.good)score(2,p.x,y,621,true);else miss(p.x,y)}
+          if(hit){if(o.good){if(o.rare)magnet=4;score(o.rare?6:2,p.x,y,o.rare?910:621,true)}else miss(p.x,y)}
           if(hit||o.x< -65)objects.splice(j,1)
         }
       },
       draw(){
         g.sky('sky')
-        if(trail.length>1)[pink,gold,mint,'#8f85eb'].forEach((color,i)=>path(trail.flatMap(o=>[o.x,o.y+i*4]),color,5))
+        if(magnet)g.circle(p.x,y,113+6*sin(g.t*9),'#fff9c927','#fff9c9aa',2)
+        for(let i=0;i<4&&trail.length>1;i++){
+          c.beginPath()
+          for(const o of trail)c.lineTo(o.x,o.y+i*4)
+          c.lineWidth=5;c.strokeStyle=[pink,gold,mint,'#8f85eb'][i];c.stroke()
+        }
         for(let a of objects)placed(a.x,a.y,0,()=>{
           if(a.good){
+            if(a.rare)g.circle(0,0,28+2*sin(g.t*6),'#ffed9166',gold,2)
             path([0,22,4,28,-7,35,-5,40],ink,2)
-            path([0,-23,18,-7,0,23,-18,-7],white,2,'#ff648a')
+            path([0,-23,18,-7,0,23,-18,-7],white,2,a.rare?gold:'#ff648a')
             path([0,-23,18,-7,0,-7],null,0,gold)
             path([0,-7,0,23,-18,-7],null,0,'#bba1ff')
             g.item('star',0,-3,15)

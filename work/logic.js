@@ -293,7 +293,33 @@ export function logic(id,g){
         else if(k===2)item('cookie',0,0,91)
         else if(k===3){round(-26,-39,52,78,21,colors[k],dark[k],5);path(pastels[k],10,[[-13,-8],[13,-21]]);path(pastels[k],10,[[-13,18],[13,5]])}
         else if(k===4)item('cake',0,0,90)
-        else{circle(0,0,37,'#4fd6fd','#3366aa',5);circle(0,0,13,white,'#3366aa',4)}
+        else if(k===5){
+          circle(0,0,37,'#4fd6fd','#3366aa',5);circle(0,0,13,white,'#3366aa',4)
+          path('#e3feff',6,[[-24,-14],[-18,-21],[-10,-24]])
+          for(const a of [.1,1.6,2.5,4.8,5.6])circle(25*Math.cos(a),25*Math.sin(a),3.8,a>2?'#fff18b':'#ff87a2')
+        }else if(k===6){
+          c.rotate(-.22)
+          round(-38,-11,76,24,11,'#fff5d8','#47732e',4)
+          for(const dir of [-1,1]){
+            c.save();c.scale(1,dir)
+            paint('M-39 -8Q-39 -34 0 -34T39 -8Z',dir>0?'#b3ef58':'#84cb39','#457530',5)
+            round(-40,-15,80,9,4,'#79b832')
+            for(let i=-3;i<=3;i++)circle(i*10,-11,2.5,'#c5f486')
+            c.restore()
+          }
+          path('#edffbd',6,[[-22,-22],[-14,-26],[-5,-27]])
+        }else{
+          c.rotate(.31)
+          round(-30,-41,60,82,7,'#663736','#48202d',4)
+          for(const x of [-26,1])for(const y of [-37,-12,13]){
+            round(x,y,24,23,5,'#b86340')
+            round(x+4,y+4,16,15,3,'#934431')
+            path('#f3aa71',3,[[x+3,y+9],[x+5,y+4],[x+15,y+4]])
+          }
+          paint('M-32 22L32 2V39Q32 44 26 44H-26Q-32 44 -32 39Z','#ffbf39','#ac542d',4)
+          path(white,7,[[-29,23],[29,5]])
+          circle(7,27,6,'#fff3c4')
+        }
         return
       }
       if(shape==='heart')paint('M0 -24C20 -60 62 -30 41 3Q33 20 0 44Q-33 20 -41 3C-62 -30 -20 -60 0 -24Z',colors[k],dark[k])
@@ -313,7 +339,11 @@ export function logic(id,g){
 const mission=recipe(stage)
     let moves=mission.moves,hits=0,locked=mission.locks.length,remaining=mission.total
     const {hp,kind,power,quota}=mission
-    if(map)types=stage<16?4:stage<76?5:6
+    if(candy)types=!map?6:stage<25?5:stage>65&&stage%5===0?7:6
+    // Rotate the menu without changing match identities during a level.
+    const menu=[0,6,2,7,1,3,5,4]
+    const sweet=k=>candy?menu[(k+(map?stage-1:0))%8]:k
+    const crumbs=['#fc5d89','#35bfa6','#fbb13b','#9870e6','#ff9eb4','#4fd6fd','#96d939','#b86340']
     const targetType=map&&stage%3===0?(stage*7+Math.floor(stage/3))%types:-1
     const bonusGoal=targetType<0?0:Math.ceil(moves*.32)
     function impact(blast,original){
@@ -425,9 +455,9 @@ const mission=recipe(stage)
         if(map)affect(blast,ids);ids=[...blast];hits+=ids.filter(i=>a[i]===targetType).length
       }
       const n=ids.length
-      if(!star){started=true;chain=g.t-previous<(heart?1.9:3.5)?Math.min(5,chain+1):1;previous=g.t;charge=Math.min(100,charge+n*(heart?2.3:3.1)+chain);if(!map)types=Math.min(6,(heart?4:5)+Math.floor((done+n)/70))}
+      if(!star){started=true;chain=g.t-previous<(heart?1.9:3.5)?Math.min(5,chain+1):1;previous=g.t;charge=Math.min(100,charge+n*(heart?2.3:3.1)+chain);if(!map)types=Math.min(heart?6:8,(heart?4:6)+Math.floor((done+n)/70))}
       done+=n;point((n+Math.max(0,n-3)*2)*(star?1:chain),...b.xy(ids[0]),a[ids[0]])
-      for(let i of ids){burst(...b.xy(i),colors[a[i]]);a[i]=-1}
+      for(let i of ids){burst(...b.xy(i),candy?crumbs[sweet(a[i])]:colors[a[i]]);a[i]=-1}
       for(let x=0;x<6;x++){
         let write=30+x
         for(let i=30+x;i>=0;i-=6)if(a[i]!==-1){
@@ -503,7 +533,7 @@ const mission=recipe(stage)
         sky(heart?'sunset':star?'night':'candy')
         if(map){
           bar(moves+' hamle kaldı',Math.min(done,quota)+' / '+quota+' tatlı   •   '+(mission.total-remaining)+' / '+mission.total+' kat')
-          if(targetType>=0){badge(targetType,89,456,36,'sweet');text(Math.min(hits,bonusGoal)+' / '+bonusGoal+' hedef tatlı',208,456,16,ink)}
+          if(targetType>=0){badge(sweet(targetType),89,456,36,'sweet');text(Math.min(hits,bonusGoal)+' / '+bonusGoal+' hedef tatlı',208,456,16,ink)}
           else text(mission.name+'   •   '+(remaining?remaining+' kat kaldı':'Katlar temiz!'),180,454,15,ink)
         }
         else if(star)bar(done+' / '+goal+' '+label,'Zincir uzunluğu  '+pathIds.length)
@@ -523,7 +553,7 @@ const mission=recipe(stage)
             const [a,e]=b.xy(i===swap.i?swap.j:swap.i),q=swap.t/.18
             x=a+(x-a)*q;y=e+(y-e)*q
           }
-          badge(a[i],x,y+offset[i],map&&hp[i]?34:pathIds.includes(i)?49:43,heart?'heart':star?'star':'sweet',wave(i*4,2)*.058)
+          badge(sweet(a[i]),x,y+offset[i],map&&hp[i]?34:pathIds.includes(i)?49:43,heart?'heart':star?'star':'sweet',wave(i*4,2)*.058)
         }
         if(map)for(const i of b.all)token(i,...b.xy(i))
         c.restore();signal()

@@ -1,3 +1,4 @@
+import {blocks} from './blocks'
 import {recipe} from './recipe'
 import {cookies} from './cookies'
 import {art} from './art'
@@ -9,7 +10,7 @@ import {studio,help as st} from './studio'
 import {titles,category,drawCover} from './covers'
 import {startGame as oldGame} from './games'
 const legacy={16:'cards',33:'rhythm',37:'catch',38:'berry',39:'bubble'}
-const helps={...m,...l,...s,...st}
+const helps={40:"Üç parçayı istediğin sırayla sürükle veya seçip kareye dokun. Dolu satır ve sütunlar silinir. Tahtayı boşalt, 250 puan kazan ve renkleri değiştir!",...m,...l,...s,...st}
 const filters=['Tümü','Aksiyon','Bulmaca','Spor','Atölye','Bonus']
 let filter=0,scroll=0,last=0
 // Finishing one mini-game never gates another. Save each track separately.
@@ -46,6 +47,7 @@ const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isInte
 function show(){
 observer.disconnect();visible.clear()
 const ids=titles.map((_,i)=>i).filter(i=>i&&(!filter||category(i)===filter))
+if(ids.includes(40)){ids.splice(ids.indexOf(40),1);ids.unshift(40)}
 root.querySelectorAll('[data-filter]').forEach((b,i)=>b.setAttribute('aria-pressed',filter===i))
 count.textContent=ids.length
 grid.innerHTML=ids.map(i=>'<button class="ac-card" data-id="'+i+'" data-pick="'+(legacy[i]||i)+'"><canvas width="420" height="238"></canvas><i></i>'+(tier(i)>1?'<small>Sv. '+tier(i)+'</small>':'')+'<span>'+titles[i]+'</span></button>').join('')
@@ -66,15 +68,25 @@ root.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();api.close()}if(e.key
  const a=root.querySelector('button'),z=grid.lastChild
  if(e.shiftKey&&e.target===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&e.target===z){e.preventDefault();a.focus()}
 }}
-let tick,prev=-100
+let tick
 function animate(t){
-if(t-prev>=75){for(const el of visible)drawCover(el,el.n,t*.001+el.n*.28);prev=t}
+// Spread visible previews over successive frames to avoid a burst while scrolling.
+if(!document.hidden){
+ const start=performance.now()
+ for(const el of visible){
+  if(t<(el.nextPaint||0))continue
+  drawCover(el,el.n,t*.001+el.n*.28)
+  el.nextPaint=t+75
+  visible.delete(el);visible.add(el)
+  if(performance.now()-start>4)break
+ }
+}
 tick=requestAnimationFrame(animate)
 }
 animate(0)
 return ()=>{cancelAnimationFrame(tick);observer.disconnect();visible.clear()}
 }
-export function factory(id){return id===22?(_,g)=>cookies(g):id<=10?motion:id>=32?studio:([11,12,13,23,24,28,29,30,31].includes(id)?sports:logic)}
+export function factory(id){return id===40?(_,g)=>blocks(g):id===22?(_,g)=>cookies(g):id<=10?motion:id>=32?studio:([11,12,13,23,24,28,29,30,31].includes(id)?sports:logic)}
 export function startGame(key,host,api){
 if(Object.values(legacy).includes(key)){
  const id=Number(Object.keys(legacy).find(i=>legacy[i]===key))
@@ -82,8 +94,8 @@ if(Object.values(legacy).includes(key)){
  host.insertAdjacentHTML('beforeend',home);const el=host.lastChild;el.classList.add('oldhome');el.onclick=api.home
  return stop
 }
-const id=Number(key),name=titles[id],creative=id>=32,campaign=staged(id)
-let puzzle=campaign,endless=id<=13||[19,23,24].includes(id)
+const id=Number(key),name=titles[id],creative=id>=32&&id<=36,campaign=staged(id)
+let puzzle=campaign,endless=id===40||id<=13||[19,23,24].includes(id)
 let level=tier(id),duration=0
 host.innerHTML='<section id="arcade" style="--bg:'+['','#c3eaff','#e1d4ff','#b7ecd9','#ffc2db'][category(id)]+'"></section>'
 const root=host.firstChild,title='<div class="mtop">'+back+'<h2>'+name+'</h2>'+home+'</div>',store='kucuk-mimi.score.'+id+([8,9,13,23,4,11,12,19,21,22,24].includes(id)?'.v2':'')
@@ -181,27 +193,62 @@ function fitView(){
  g.extraY=Math.max(0,g.below-(bottom+16)/scale)
  c.setTransform(2,0,0,2,2*g.side,shift);c.lineJoin=c.lineCap='round'
 }
-const observer=new ResizeObserver(fitView)
+const active=new Set(),pressed=new Set()
+function resetInput(){
+ const held=hold
+ hold=null
+ for(const id of active)if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)
+ active.clear()
+ for(const k of pressed)instance?.key?.(k,false)
+ pressed.clear()
+ if(instance?.blur)instance.blur()
+ else if(held!=null){
+  if(instance?.cancel)instance.cancel()
+  else if([5,7,10,11].includes(id))instance?.up?.(180,240,held)
+ }
+}
+let portrait=innerHeight>=innerWidth
+function syncView(){
+ const next=innerHeight>=innerWidth
+ if(next!==portrait){resetInput();portrait=next}
+ fitView()
+}
+window.addEventListener('blur',resetInput,{signal})
+window.addEventListener('orientationchange',resetInput,{signal})
+window.addEventListener('pageshow',syncView,{signal})
+document.addEventListener('fullscreenchange',syncView,{signal})
+document.addEventListener('visibilitychange',()=>document.hidden?resetInput():syncView(),{signal})
+window.visualViewport?.addEventListener('resize',syncView,{signal})
+const observer=new ResizeObserver(syncView)
 observer.observe(canvas);signal.addEventListener('abort',()=>observer.disconnect(),{once:true})
 fitView()
 instance=factory(id)(id,g)
 function handle(e){
  if(ended||done||!instance)return
  const type=e.type.slice(7)
- if(type==='down'){if(hold!=null&&!instance.multi)return;hold=e.pointerId;canvas.setPointerCapture(hold)}
+ if(type==='down'){
+  if(hold!=null&&!instance.multi){
+   if(e.isPrimary===false&&canvas.hasPointerCapture(hold))return
+   resetInput()
+  }
+  hold=e.pointerId;active.add(hold)
+  try{canvas.setPointerCapture(hold)}catch{}
+ }
  if(!instance.multi&&hold!==e.pointerId&&!(type==='move'&&e.pointerType==='mouse'&&hold==null))return
  const box=canvas.getBoundingClientRect(),rawX=(e.clientX-box.left)*canvas.width/(2*box.width)-g.side,x=Math.max(0,Math.min(360,rawX)),y=(e.clientY-box.top)*canvas.height/(2*box.height)-g.above
- if(type==='up'||type==='cancel')hold=null
+ if(type==='up'||type==='cancel'){active.delete(e.pointerId);if(hold===e.pointerId)hold=null}
  if(type==='down'&&(rawX<0||rawX>=360||y<0||y>=480)&&![1,2,3,4,5,6,7,8,9,10,11,12,13,23,24].includes(id)){hold=null;return}
- instance[type==='cancel'?'up':type]?.(x,y,e.pointerId)
+ if(type==='cancel'&&instance.cancel)instance.cancel()
+ else instance[type==='cancel'?'up':type]?.(x,y,e.pointerId)
  e.preventDefault()
 }
+canvas.addEventListener('lostpointercapture',e=>{
+ if(active.has(e.pointerId))resetInput()
+},{signal})
 for(let k of ['down','move','up','cancel'])canvas.addEventListener('pointer'+k,handle,{signal})
 for(let k of ['keydown','keyup'])window.addEventListener(k,e=>{if(!e.repeat)instance?.key?.(e.code,k==='keydown');if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()},{signal})
-const pressed=new Set()
 window.addEventListener('keydown',e=>pressed.add(e.code),{signal})
 window.addEventListener('keyup',e=>pressed.delete(e.code),{signal})
-window.addEventListener('blur',()=>{instance?.blur?.();for(const k of pressed)instance?.key?.(k,false);pressed.clear();if(endless&&hold!=null){hold=null;instance?.up?.(180,240)}},{signal})
 let prev=performance.now()
 function loop(now){
 if(ended)return
@@ -223,7 +270,8 @@ for(let p of particles){
  else{p.vy+=180*dt;g.circle(p.x,p.y,3.2,p.color)}
  c.restore()
 }
-particles=particles.filter(p=>p.age<.6)
+let expired=0;while(expired<particles.length&&particles[expired].age>=.6)expired++
+if(expired)particles.splice(0,expired)
 if(done){shot=instance.image?.();screen(true,done,g.score,puzzle?!failed&&done!=='Süre doldu!':creative||g.score>0);return}
 frame=requestAnimationFrame(loop)
 }

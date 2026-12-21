@@ -69,8 +69,13 @@ left=(w*.5-x)/scale;top=(y-h*.5)/scale
 if(snap){zoom=scale;cx=left;cy=top}
 }
 function resolution(){render.setPixelRatio(Math.min(devicePixelRatio,1.8,Math.sqrt(2300000/(w*h)))*(slow>70?.78:1));render.setSize(w,h,false)}
-function resize(){layout(true);resolution()}
-resize();window.addEventListener('resize',resize)
+function resize(){if(innerWidth<1||innerHeight<1)return;layout(true);resolution()}
+resize()
+let pendingResize
+function queueResize(){cancelAnimationFrame(pendingResize);pendingResize=requestAnimationFrame(resize)}
+window.addEventListener('resize',queueResize)
+window.addEventListener('pageshow',queueResize)
+window.addEventListener('orientationchange',()=>{drag=false;queueResize()})
 const hearts=[],geom=new T.BufferGeometry()
 geom.setAttribute('position',new T.Float32BufferAttribute(candy.p,3));geom.setIndex(candy.i);geom.computeVertexNormals()
 const paints=['#ff4380','#ffa1bb','#ff6678'].map(color=>new T.MeshStandardMaterial({color,roughness:.23,emissive:'#6a0519',emissiveIntensity:.42}))

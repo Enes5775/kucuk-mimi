@@ -8,11 +8,32 @@ export function pauseMenu(host,state,save,snd,leave){
  panel.id='pausePanel'
  document.body.append(btn,panel)
  const clean=new AbortController(),signal=clean.signal
+ // A cancelled drag or rotation can suppress the next synthesized touch click.
+ // Let normal clicks win. Only recover a short tap on the same visible button.
+ let tap=null
+ const control=e=>e.target.closest?.('#pauseGame,#pausePanel button,#game .arcprimary,#game .arcsecondary,#game .mp-start')
+ window.addEventListener('pointerdown',e=>{
+   const button=control(e)
+   tap=button&&e.isPrimary&&e.pointerType==='touch'?{button,id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp}:null
+ },{signal,capture:true})
+ const clear=()=>{tap=null}
+ for(const type of ['pointercancel','orientationchange','blur','click'])window.addEventListener(type,clear,{signal,capture:true})
+ window.addEventListener('pointerup',e=>{
+   const pending=tap
+   if(!pending||pending.id!==e.pointerId)return
+   const {button,x,y,time}=pending
+   if(control(e)!==button||Math.hypot(x-e.clientX,y-e.clientY)>12||e.timeStamp-time>650){clear();return}
+   setTimeout(()=>{
+     if(signal.aborted||tap!==pending)return
+     clear()
+     if(button.isConnected&&button.contains(document.elementFromPoint(x,y)))button.click()
+   },160)
+ },{signal,capture:true})
  function resume(){panel.close();host.inert=false;btn.focus({preventScroll:true});btn.blur()}
  function open(){
    if(panel.open)return
    window.dispatchEvent(new Event('blur'))
-   host.inert=true
+
    panel.innerHTML='<h2>Oyun duraklatıldı</h2><button id="carry">▶ Devam et</button><button id="listGames">Oyunlara dön</button><button id="goRoom">Ana odaya dön</button><button id="options">Ayarlar</button><div hidden></div>'
    const el=s=>panel.querySelector(s)
    const hint=host.querySelector('.playing .hint')?.textContent
@@ -43,7 +64,10 @@ export function pauseMenu(host,state,save,snd,leave){
      document.addEventListener('fullscreenchange',label,{signal});area.append(full)
    }
    panel.showModal()
+   host.inert=true
  }
+ panel.addEventListener('close',()=>{if(!panel.open)host.inert=false},{signal})
+ window.addEventListener('pageshow',()=>{host.inert=panel.open},{signal})
  btn.onclick=open
  panel.oncancel=e=>{e.preventDefault();resume()}
  window.addEventListener('keydown',e=>{

@@ -22,7 +22,7 @@ await page.goto(pathToFileURL(path.resolve('../outputs/Mimi.html')).href)
 await page.evaluate(()=>{step();click('[data-menu=games]')})
 for(const [width,height] of [[320,568],[375,812],[812,375],[1366,768]]){
  await page.setViewportSize({width,height})
- for(let id=1;id<=39;id++){
+ for(let id=1;id<=40;id++){
    const issues=await page.evaluate(id=>{
      click('[data-id="'+id+'"]');click(get('.miniPet')?'.mp-start':'.arcprimary');step(3)
      const errors=[]
@@ -43,7 +43,7 @@ for(const [width,height] of [[320,568],[375,812],[812,375],[1366,768]]){
    if(issues.length)throw Error([id,width,height,...issues].join(' '))
    await page.evaluate(()=>{click('#pauseGame');click('#listGames')})
  }
- console.log(width,height,'39 games OK')
+ console.log(width,height,'40 games OK')
 }
 await page.setViewportSize({width:375,height:812})
 await page.evaluate(()=>{click('[data-id="4"]');click('.arcprimary');step(2)})
