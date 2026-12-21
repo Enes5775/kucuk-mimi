@@ -1,0 +1,17 @@
+{
+  "id": "../",
+  "name": "Küçük Mimi",
+  "short_name": "Küçük Mimi",
+  "lang": "tr",
+  "description": "Mimi ile oyna, odasını keşfet ve 39 mini oyuna katıl.",
+  "start_url": "../",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#ffedf0",
+  "theme_color": "#ffedf0",
+  "icons": [
+    {"src": "mimi-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "mimi-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "mimi-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

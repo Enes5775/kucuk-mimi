@@ -1,5 +1,17 @@
 # Mimi • Minik Rakunum
 
+## iPhone'a yükleme
+
+1. [Küçük Mimi'yi](https://enes5775.github.io/kucuk-mimi/) Safari'de aç. Paylaş menüsünde Ana Ekrana Ekle'yi seç.
+2. Web Uygulaması Olarak Aç seçeneği görünüyorsa açıp Ekle'ye dokun.
+3. İnternete bağlıyken ana ekrandaki simgeden oyunu aç. Dişliye dokun. “Çevrimdışı oynamaya hazır” yazınca oyunu internetsiz de açabilirsin.
+
+İlerleme cihazda tutulur. Safari ve ana ekran uygulamasının kayıtları ayrı olabilir. Tarayıcı verilerini temizlersen kayıtlarını ve çevrimdışı kopyayı kaybedebilirsin.
+
+## Web sürümünü oluşturma
+
+Kaynak dizininde `npm ci` ve `node build.cjs` çalıştır. Oluşan outputs dizininden index.html, sw.js ve pwa klasörünü aynı HTTPS dizinine yayımla. Mimi.html tek dosya olarak ayrıca kullanılabilir. `node pwa-qa.cjs` komutu yerel sunucu ve çevrimdışı açılış testini çalıştırır. İstersen Chrome'un konumunu CHROME_PATH ile ayarla.
+
 ## Oynamak için
 
 Mimi.html dosyasını WebGL 2 destekleyen güncel bir tarayıcıda aç. Dosya, yazı tiplerini ve modelleri içerir. Oyun çevrimdışı çalışır. Telefonun dosya önizlemesi JavaScript çalıştırmıyorsa dosyayı tarayıcıda aç veya bir HTTPS sitesinde sun.

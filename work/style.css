@@ -61,8 +61,12 @@ nav button:nth-child(3):before,nav button:nth-child(4):before{content:'';height:
 #letter article>svg{width:72px;height:72px;margin:auto}
 #letter p{font-size:20px;white-space:pre-wrap;font-weight:750}
 #letter strong{color:#ce4976}
-#loading{background:#ffe3ee;z-index:10;text-align:center;padding:20px}
-#loading svg{width:80px;height:80px;margin:0 auto;animation:pulse .6s infinite alternate}
+#loading{background:#ffedf0;z-index:20;text-align:center;backdrop-filter:none;pointer-events:none;transition:opacity .22s ease-out}
+#loading.ready{opacity:0}
+#loading img{display:block;position:absolute;width:100%;height:100%;object-fit:cover}
+@media(orientation:landscape){#loading img{object-fit:contain;width:100vmin;height:auto;max-width:none}}
+#offlineStatus{color:#457354;text-align:center;font-size:13px;line-height:1.4}
+#offlineStatus:empty{display:none}
 @keyframes pulse{to{transform:scale(1.16)}}
 @media(max-width:640px),(max-height:570px){
 :root{--x:max(12px,env(safe-area-inset-left));--y:max(12px,env(safe-area-inset-top));--bottom:max(12px,env(safe-area-inset-bottom))}

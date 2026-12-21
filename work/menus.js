@@ -1,4 +1,5 @@
 import {icon} from './icons.js';
+import {offlineStatus} from './offline'
 
 const wardrobe = [
   ['bow','Kurdele',['pink','Pembe'],['lilac','Lila'],['red','Kırmızı'],['lemon','Bal'],['aquaBow','Nane'],['blue','Deniz']],
@@ -100,6 +101,7 @@ function content(key,state){
     <label>Rakunun adı<input name="name" placeholder="Mimi" maxlength="16"></label>
     <div class="mixers"><label>Dans müziği<output></output><input type="range" min="0" max="100" name="danceVol"></label><label>Rakun sesi<output></output><input type="range" min="0" max="100" name="petVol"></label><label>Oyun efektleri<output></output><input type="range" min="0" max="100" name="fxVol"></label></div>
     <button type="submit" class="mmSave">Kaydet</button>
+    <small id="offlineStatus" role="status">${offlineStatus()}</small>
     <button type="submit" class="mmExport" style="min-height:40px;color:#a63c66">Hediye kopyasını indir</button></form>`;
   const tabs=wardrobe.map(([key,label],i)=>'<button data-group="'+key+'" aria-pressed="'+(i===0)+'">'+label+'</button>').join('')
   return '<div class="mmMain closet"><div class="kinds">'+tabs+'</div>'+wardrobe.map(([part,label,...items],i)=>

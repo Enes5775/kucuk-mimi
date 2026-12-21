@@ -1,4 +1,5 @@
 import {pauseMenu,enterScreen} from './pause'
+import {prepareOffline} from './offline'
 import * as T from 'three'
 import {createPet} from './character'
 import {createRoom} from './room'
@@ -34,7 +35,7 @@ function download(){
 }
 const button=(key,label,action='menu')=>'<button type="button" aria-label="'+label+'" data-'+action+'="'+key+'" '+(action==='action'?'class="pill"':'')+'>'+icon(key)+'<span>'+label+'</span></button>'
 $('hud').innerHTML='<button class="pill" id="profile" aria-label="Mimi ve sevgi seviyesi">'+icon('heart')+'<span id="info"><span id="topline"><b id="name"></b><b id="level"></b></span><span id="bar"><i id="love"></i></span></span></button><div class="tools"><button id="sound" class="pill"></button><button class="pill" data-menu="settings" aria-label="Ayarlar">'+icon('settings')+'</button></div><div id="actions">'+[['eat','Besle'],['toy','Oyna'],['dance','Dans'],['mic','Konuş']].map(([k,l])=>button(k,l,'action')).join('')+'</div><nav>'+[['home','Ev'],['games','Oyunlar'],['wardrobe','Gardırop']].map(([k,l])=>button(k,l)).join('')+'</nav><div role="status" id="toast" class="pill" hidden></div>'
-$('loading').innerHTML='<div>'+icon('heart')+'Oda hazırlanıyor…</div>'
+prepareOffline()
 function save(patch){
 Object.assign(state,patch)
 try{localStorage.setItem(storeKey,JSON.stringify(state))}catch{}
@@ -195,6 +196,14 @@ if(game==='36'){
  const side=Math.min(canvas.width,canvas.height*.85)
  photoFrame.getContext('2d').drawImage(canvas,(canvas.width-side)/2,canvas.height*.46-side/2,side,side,0,0,720,720)
 }
-if(first){first=false;$('loading').hidden=true}
+if(first){
+ first=false
+ const cover=$('loading')
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)cover.hidden=true
+ else{
+  cover.classList.add('ready')
+  setTimeout(()=>{cover.hidden=true},240)
+ }
+}
 if(dt>.047&&++slow===71)resolution()
 })
