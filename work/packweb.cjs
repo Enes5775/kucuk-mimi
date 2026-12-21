@@ -12,6 +12,12 @@ module.exports=function pack(html){
   .replace('<div id="loading"></div>','<div id="loading" role="status"><img alt="Küçük Mimi yükleniyor" src="data:image/png;base64,'+cover+'"></div>')
  fs.mkdirSync(out+'pwa',{recursive:true})
  fs.writeFileSync(out+'Mimi.html',html)
+ if(fs.existsSync('presence.json')){
+  const {url,key}=JSON.parse(fs.readFileSync('presence.json','utf8'))
+  if(!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url)||!/^sb_publishable_[a-zA-Z0-9_-]+$/.test(key))throw Error('Expected public Supabase URL and publishable key')
+  const presence=fs.readFileSync('presence.js','utf8').replace('export function','function')
+  html=html.replace('</body>',()=>'<script type="module">'+presence+'\nif(location.origin==="https://enes5775.github.io")startPresence('+JSON.stringify(url)+','+JSON.stringify(key)+')</script></body>')
+ }
  fs.writeFileSync(out+'index.html',html.replace('<title>',head+'<title>'))
  const files=['index.html']
  for(const name of fs.readdirSync('pwa').sort()){
