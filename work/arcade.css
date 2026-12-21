@@ -171,3 +171,12 @@ body:has(#game .playing,#game .mp-main) #pauseGame{display:flex}
  #game .mp-grid button:active,#game .mp-pool button:active{filter:brightness(1.09)}
  #game .arena canvas,#game .mp-area{touch-action:none;overscroll-behavior:none}
 }
+
+#arcade .sweetbox{gap:8px;min-height:0}
+.sweetbox>*{flex-shrink:0}
+.sweetbox .mgroup{align-items:center}
+.sugarMap{display:grid;grid-template-columns:repeat(5,1fr);width:100%;gap:6px;padding:6px 0}
+#arcade .sugarMap button{position:relative;padding:0;height:48px;min-width:0;width:100%;border-radius:14px;font-size:16px}
+.sugarMap .current{outline:3px solid #af63dd}
+.sugarMap .cleared:after{content:'✓';position:absolute;right:-3px;top:-5px;background:#21796c;color:white;border-radius:50%;font-size:12px;width:17px}
+@media(max-height:650px){.sweetbox canvas{max-height:19vh}.sweetbox p{font-size:14px}}

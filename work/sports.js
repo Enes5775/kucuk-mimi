@@ -1,3 +1,4 @@
+import {bricks} from './bricks'
 import {fish} from './fish'
 // All physics use game-space units, independent of CSS size or device scale.
 export const help={
@@ -5,7 +6,7 @@ export const help={
   12:'Balonları kaçmadan patlat, siyah bombalara dokunma! Üç canın var. Yıldızlı balonlar üç puan!',
   13:'Mimi’yi sürükle veya oklarla yüzdür. Küçükleri ye, ünlemlilerden kaç. İnci beş saniye korur ve küçük balıkları çeker. Büyüyerek yedi denizi keşfet!',
   23:'Dokun ve hediyeyi bırak. Taşan her parça kesilir. Kulenin yanına üç kez düşürmeden ne kadar yükselebilirsin?',
-  24:'Dokunarak başlat, yastığı kaydırarak topu sektir. Yıldızlar komşu şekerleri de kırar. Her dalgada top biraz daha hızlanır!',
+  24:'Nişan alıp bırak, yastığı kaydır. Sayılar kalan vuruşları gösterir. ×3 topu çoğaltır, ✦ tuğlaları deler.',
   28:'Basılı tut, çemberin gideceği yere nişan al ve bırak. Tam ortadan geçirince üç puan, üst üste üçüncü basketten itibaren bir ek puan kazan!',
   29:'Kaleye dokun veya topun üzerinden sürükle. Halka yeşilken bırak. Sert şut kaleciye daha az zaman verir. Kaleci tekrar ettiğin köşeyi öğrenir. Yıldızlı gol 3 puan!',
   30:'Mimi’yi sürükle veya telefonun alt kısmında sağa sola kaydır. Topu tam ortada karşılayarak smaç vur!',
@@ -337,122 +338,6 @@ function tower(g){
     }
   }
 }
-function bricks(g){
-  const c=g.c,tiles=[],keys={}
-  const patterns=[
-    ['.x..x.','xxxxxx','.xxxx.','..xx..'],
-    ['..xx..','.xxxx.','xxxxxx','.xxxx.','..xx..'],
-    ['xx..xx','xxxxxx','..xx..','xxxxxx','xx..xx'],
-    ['.xxxx.','xxxxxx','xx..xx','xxxxxx','.xxxx.','..xx..'],
-    ['xxxxxx','x.xx.x','xxxxxx','.xxxx.','xxxxxx','x.xx.x']
-  ]
-  let x=180,y=400,vx=0,vy=0,p=180,target=180,lives=3,bounces=0
-  let wave=0,total=0,half=46,ready=0,base=0
-  function build(){
-    wave++
-    const pattern=patterns[(wave-1)%patterns.length].slice()
-    if(wave>5){
-      while(pattern.length<7)pattern.push(pick(['.xxxx.','xx..xx','xxxxxx','x.xx.x']))
-      if(wave%2===0)pattern.reverse()
-    }
-    pattern.forEach((row,j)=>[...row].forEach((cell,i)=>{
-      if(cell==='x')tiles.push({x:14+56*i,y:54+31*j,col:colors[(j+wave-1)%6],bonus:(i+j+wave)%6===2})
-    }))
-    total=tiles.length
-    base=265+185*(1-Math.exp((1-wave)/8))
-    half=Math.max(31,46-(wave-1)*1.8)
-    vy=vx=bounces=0;x=p;y=400
-    if(wave>1){
-      ready=g.t+1.4
-      g.hint('Dalga '+wave+'   •   Top yeniden geliyor!')
-    }
-  }
-  build()
-  const move=u=>target=clamp(u,half+1,359-half)
-  function launch(u){
-    if(u!==undefined)move(u)
-    if(!vy&&g.t>=ready){
-      ready=0
-      const multiplier=(base+Math.min(72,(total-tiles.length)*3))/266
-      vx=(x>180?-115:115)*multiplier;vy=-240*multiplier
-      g.tone(311,.11,'sine',623);g.hint('Şekerleri kır, topu düşürme')
-    }
-  }
-  g.hint('Başlamak için dokun')
-  function tick(dt){
-    if(!vy){x=p;y=400;return}
-    x+=vx*dt;y+=vy*dt
-    if(x<10||x>350){x=clamp(x,10,350);vx*=-1;g.tone(460,.08)}
-    if(y<11){vy=abs(vy);y=11;g.tone(390,.08)}
-    if(y>=400&&y<422&&vy>0&&abs(x-p)<half+9){
-      let angle=clamp((x-p)/(half+5),-1,1)*1.04
-      // A centred return steers at a remaining sweet, avoiding endless vertical rallies.
-      if(abs(angle)<.13||++bounces>=2){
-        const aim=tiles.at(-1)
-        angle=Math.atan2(aim.x+25.5-x,y-aim.y-12)
-      }
-      const s=Math.max(265,dist(vx,vy))
-      vx=s*sin(angle);vy=-s*cos(angle);y=400
-      g.tone(260,.11,'sine',435)
-    }
-    if(y>492){
-      g.tone(281,.3,'triangle',104)
-      if(!--lives){g.end(wave+'. dalgaya ulaştın!');return true}
-      vy=vx=0;x=p;y=400;g.hint('Yeni top için dokun')
-    }
-    for(let i=tiles.length-1;i>=0;i--){
-      const b=tiles[i],dx=x-clamp(x,b.x,b.x+51),dy=y-clamp(y,b.y,b.y+24)
-      if(dx*dx+dy*dy>81)continue
-      if(abs(dx)>abs(dy)){vx=abs(vx)*Math.sign(dx);x+=Math.sign(dx)*(9-abs(dx))}
-      else{vy=abs(vy)*(dy>0?1:-1);y+=(dy>0?1:-1)*(9-abs(dy))}
-      const speed=dist(vx,vy)
-      if(speed<base+72){vx*=1.015;vy*=1.015}
-      tiles.splice(i,1);g.add(b.bonus?3:1,b.x+26,b.y+10);g.burst(x,y,b.col)
-      bounces=0
-      if(b.bonus)for(let j=tiles.length-1;j>=0;j--){
-        const near=tiles[j]
-        if(abs(near.x-b.x)<=56&&abs(near.y-b.y)<=31){
-          tiles.splice(j,1);g.add(1,near.x+25,near.y+12);g.burst(near.x+25,near.y+12,near.col)
-        }
-      }
-      g.tone(490+2*b.y,.13,'triangle',b.bonus?1330:740)
-      if(!tiles.length){
-        g.add(5*wave,180,280);g.burst(180,305,'#ffcb38')
-        g.tone(738,.42,'sine',1476)
-        build();return true
-      }
-      break
-    }
-  }
-  return {
-    down:launch,move,key(k,b){slideKey(k,b,keys);tapKey(launch)(k,b)},
-    update(dt){
-      if(ready&&g.t>=ready)launch()
-      const dir=(keys.r?1:0)-(keys.l?1:0)
-      if(dir)move(p+dir*410*dt)
-      p+=clamp(target-p,-810*dt,810*dt)
-      for(let i=0;i<3;i++)if(tick(dt/3))break
-    },
-    draw(){
-      g.sky('candy')
-      g.counter='Dalga '+wave
-
-      g.lives=lives
-      for(const b of tiles){
-        g.round(b.x,b.y+3,51,24,8,'#994a793d')
-        g.round(b.x,b.y,51,24,8,b.col,'#fff',1.4)
-        g.round(b.x+5,b.y+4,33,4,2,'#ffffff70')
-        if(b.bonus)g.item('star',b.x+25,b.y+12,20,.23*sin(g.t*4))
-        else for(let i=0;i<3;i++)path(c,[b.x+10+i*13,b.y+19,b.x+16+i*13,b.y+8],'#ffffff5c',4)
-      }
-      g.pet(p,442,47,vy>0?'wow':'happy')
-      g.round(p-half,409,half*2,16,8,'#b96cd0','#fff',2);g.round(p-half+4,412,half*2-10,5,3,'#f1a3f3')
-      orb(g,x,y,9,'#ff708f')
-      if(!vy)for(let i=1;i<=5;i++)g.circle(x+i*(x>180?-9:9),y-i*19,2.7,'#fff')
-    }
-  }
-}
-
 function stands(g,base,accent){
   const c=g.c
   const edge=20*Math.ceil(g.side/20)

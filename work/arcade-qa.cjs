@@ -59,7 +59,7 @@ if(id>=32&&id<=36){
  if(id!==34)check(query('.arcbox img')?.src.startsWith('data:image/png'),'export')
 }else{
  if(id===41||id===40||id<=13||[19,21,22,23,24].includes(id)){
-check(!query('.arcbar .lv')||id===22||id===21,'unexpected level')
+check(!query('.arcbar .lv')||id===22||id===21||id===24,'unexpected level')
 if([4,23,24].includes(id)){if(id===23||id===24)step(270);check(query('.arena')||id!==23,'tower ended early')}
 if(query('.arena')){click('.toList');return 'survival'}
 }else for(let i=0;i<800&&query('.arena');i++)step()

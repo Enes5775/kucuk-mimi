@@ -1,9 +1,10 @@
+import {stage,paintBrick} from './bricks'
 import {art} from './art'
 export const titles=['','Çilek Yağmuru','Bulut Macerası','Serbest Düşüş','Nilüfer Zıplaması','Roket Rakun','Bulut Sörfü','Kaykaycı Rakun','Orman Koşusu','Minik Araba','Yuvarlanan Rakun','Meyve Dilimleme','Balon Partisi','Minik Balık','Renk Eşleştirme','Üzgün Rakunu Bul','Rakun Hafızası','Melodi Hafızası','Saklambaç','Kalp Patlatma','Yıldız Patlatma','Tatlı Eşleştirme','Kurabiye Bağlama','Hediye Kulesi','Şeker Tuğlaları','Donut Bulmacası','Uykucu Hayvanlar','Kayan Rakunlar','Rakun Basketbolu','Minik Futbol','Plaj Voleybolu','Mini Bilardo','Pasta Atölyesi','Rakun Dansı','Müzik Odası','Çiçek Atölyesi','Fotoğraf Stüdyosu','Kalp Yakalama','Çilek Toplama','Balon Zinciri','Mimi Blokları','Ay Postası']
 const themes='garden sky sunset sea night sky sunset forest garden candy garden sky ocean candy sunset candy night forest candy night candy sunset sky candy candy night forest sunset garden sea forest candy night sky garden sunset sunset garden sky night'.split(' ')
 const accents='berry cloud star leaf star cloud gem leaf star gem orange balloon fish flower heart star star leaf heart star candy cookie gift gem donut star leaf basket soccer ball pool cake star star flower heart heart berry balloon'.split(' ')
 export const category=id=>id===41?1:id===40?2:id<=13?1:id<=27?2:id<=31?3:id<=36?4:5
-export function drawCover(canvas,id,t){
+export function drawCover(canvas,id,t,level=1){
 const c=canvas.getContext('2d'),g=art(c),{circle,round,item,pet,text,path,ellipse}=g
 c.save();c.scale(canvas.width/300,canvas.height/170);c.lineCap='round';c.lineJoin='round'
 c.save();c.scale(.84,.358);g.t=t;g.sky(id===41?'night':themes[id-1]);c.restore()
@@ -18,7 +19,14 @@ else if(k==='gift')block(x,y,'#fb628d')
 else if(k==='soccer'||k==='pool'){circle(x,y,w*.46,k==='soccer'?'white':'#433850','#533f60',2);circle(x,y,w*.22,k==='soccer'?'#433850':'white');if(k==='pool')text('8',x,y,17);else for(let j=0;j<5;j++)circle(x+w*.37*Math.cos(j*1.257+t),y+w*.37*Math.sin(j*1.257+t),w*.085,'#433850')}
 else item(k==='candy'?'cake':k,x,y,w,.17*b)
 }
-if(id===41){
+if(id===24){
+ c.save();c.translate(60,-14);c.scale(.64,.64)
+ for(const tile of stage(level).tiles)paintBrick(g,tile)
+ c.restore()
+ pet(46,102+4*b,83,'happy',.08*b)
+ round(115+23*b,150,90,13,7,'#ff81b0','#913960',2)
+ circle(160+23*b,141-44*Math.abs(Math.sin(t*4)),6,'white','#884276',2)
+}else if(id===41){
  c.save();c.setLineDash([3,8]);ellipse(150,85,106,65,null,0,'#ffffffa0',2);c.restore()
  circle(243,61,35,'#ffbf87','#fff1ba',3)
  for(let i of [-1,1])circle(243+i*12,60,4,'#573449')
@@ -58,13 +66,13 @@ if(id===26)text('Z z z',160,26-b*4,23,'white')
 }else if(id===18){
 pet(153,64+b*16,105)
 for(let j=0;j<3;j++){ellipse(59+91*j,140,44,33,'#4eaa69');item('leaf',57+91*j,117,83,.3*b+j)}
-}else if(id===16||id===14||id===19||id===20||id===21||id===22||id===24){
+}else if(id===16||id===14||id===19||id===20||id===21||id===22 ){
 pet(70,y+7,113,'wink',-.11)
 let colors=['#f472a6','#57cbc4','#a086ed','#ffb84c']
 for(let j=0;j<6;j++){
 let x=151+j%3*49,z=60+Math.floor(j/3)*56+4*Math.sin(t*3+j)
 if(id===22&&j%3<2){c.fillStyle='#fffeea';c.fillRect(x,z,48,5)}
-if(id===16||id===14||id===24)round(x-21,z-23,43,46,8,colors[(j+1)%4],'#fff8ea',3)
+if(id===16||id===14 )round(x-21,z-23,43,46,8,colors[(j+1)%4],'#fff8ea',3)
 if(id===16&&j!==1&&j!==5)text('?',x,z,26,'white')
 else{c.save();if(j%3&&id!==16)c.filter='hue-rotate('+(j%3*117)+'deg)';deco(id===21?['cake','cookie','berry'][j%3]:a,x,z,43);c.restore()}
 }

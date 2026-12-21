@@ -1,3 +1,4 @@
+import {stage} from './bricks'
 import {orbit} from './orbit'
 import {blocks} from './blocks'
 import {recipe} from './recipe'
@@ -15,9 +16,9 @@ const helps={41:'Yeşil çizgiyi yakalayınca ekrana dokun veya boşluğa bas. �
 const filters=['Tümü','Aksiyon','Bulmaca','Spor','Atölye','Bonus']
 let filter=0,scroll=0,last=0
 // Finishing one mini-game never gates another. Save each track separately.
-const staged=id=>id>=14&&id<=27&&![19,23,24].includes(id)||id===31||id===39
-const cap=id=>id===21?100:id===22?50:id===39?6:5
-const tierKey=id=>'kucuk-mimi.tier.'+id+([21,22,39].includes(id)?'.v2':'')
+const staged=id=>id>=14&&id<=27&&![19,23].includes(id)||id===31||id===39
+const cap=id=>id===24||id===21?100:id===22?50:id===39?6:5
+const tierKey=id=>'kucuk-mimi.tier.'+id+([21,22,24,39].includes(id)?'.v2':'')
 const progress=new Map()
 function tier(id){
  if(!staged(id))return 1
@@ -33,7 +34,7 @@ function tier(id){
 }
 function advance(id,level){
  if(!staged(id))return 1
- const value=Math.min(cap(id),Math.max(tier(id),level+1))
+ const value=Math.min(cap(id),id===24?level+1:Math.max(tier(id),level+1))
  progress.set(id,value)
  try{localStorage.setItem(tierKey(id),value)}catch{}
  return value
@@ -97,14 +98,14 @@ if(Object.values(legacy).includes(key)){
  return stop
 }
 const id=Number(key),name=titles[id],creative=id>=32&&id<=36,campaign=staged(id)
-let puzzle=campaign,endless=id===41||id===40||id<=13||[19,23,24].includes(id)
+let puzzle=campaign,endless=id===41||id===40||id<=13||[19,23].includes(id)
 let level=tier(id),duration=0
 host.innerHTML='<section id="arcade" style="--bg:'+['','#c3eaff','#e1d4ff','#b7ecd9','#ffc2db'][category(id)]+'"></section>'
 const root=host.firstChild,title='<div class="mtop">'+back+'<h2>'+name+'</h2>'+home+'</div>',store='kucuk-mimi.score.'+id+([8,9,13,23,4,11,12,19,21,22,24].includes(id)?'.v2':'')
 let frame,control,ended=true,best=null,instance,shot,bank
 function loadBest(){
  best=null
- try{best=localStorage.getItem(store+(id===21&&puzzle?'.map.':'.')+level);if(!puzzle&&!creative&&id!==21)for(let i=2;i<=5;i++){const old=localStorage.getItem(store+'.'+i);if(+old>+best)best=old}}catch{}
+ try{best=localStorage.getItem(store+((id===21||id===24)&&puzzle?'.map.':'.')+level);if(!puzzle&&!creative&&id!==21)for(let i=2;i<=5;i++){const old=localStorage.getItem(store+'.'+i);if(+old>+best)best=old}}catch{}
 }
 loadBest()
 function stop(){
@@ -119,7 +120,7 @@ stop()
 let next=level
 if(done&&passed&&puzzle){advance(id,level);next=Math.min(cap(id),level+1)}
 const high=done&&!creative&&(best==null||score>+best)
-if(high){best=score;try{localStorage.setItem(store+(id===21&&puzzle?'.map.':'.')+level,score)}catch{}}
+if(high){best=score;try{localStorage.setItem(store+((id===21||id===24)&&puzzle?'.map.':'.')+level,score)}catch{}}
 root.className=''
 root.innerHTML=title+'<div class="arcbox">'+(shot?'<img alt="Eserin">':'<canvas width="600" height="340"></canvas>')+'<strong class="lv">'+(puzzle?'Seviye '+level+' / '+cap(id):creative?'Serbest atölye':endless?'Sonsuz • Rekor denemesi':'45 saniye')+'</strong>'+
 (done?'<h3></h3>':'')+'<p></p>'+(best!=null&&!creative?'<small>Rekorun • '+best+'</small>':'')+
@@ -131,17 +132,53 @@ if(done){
  root.querySelector('.return').onclick=api.exit
  api.sound(passed?'win':'miss')
 }
-root.querySelector('p').textContent=done?(creative?(shot?'Hatıranı saklayabilirsin.':'Çaldığın nota sayısı • '+score):score+' puan'+(passed&&puzzle&&level===cap(id)?' • Tüm seviyeler tamamlandı!':'')):helps[id]
+root.querySelector('p').textContent=done?(creative?(shot?'Hatıranı saklayabilirsin.':'Çaldığın nota sayısı • '+score):score+' puan'+(passed&&puzzle&&id!==24&&level===cap(id)?' • Tüm seviyeler tamamlandı!':'')):helps[id]
 if(shot){
 root.querySelector('img').src=shot
 root.querySelector('.export').onclick=()=>{const a=document.createElement('a');a.href=shot;a.download='Mimi-'+id+'.png';a.click()}
 }else{
 const cv=root.querySelector('canvas')
 let prev=-100
-function preview(t){if(t-prev>=65){drawCover(cv,id,t*.001);prev=t}frame=requestAnimationFrame(preview)}
+function preview(t){if(t-prev>=65){drawCover(cv,id,t*.001,level);prev=t}frame=requestAnimationFrame(preview)}
 preview(0)
 }
 const start=root.querySelector('.arcprimary')
+if(id===24){
+ const key=store+'.cleared.'
+ if(done&&passed&&puzzle)try{localStorage.setItem(key+level,'1')}catch{}
+ const box=root.querySelector('.arcbox')
+ box.classList.add('sweetbox')
+ const row=document.createElement('div')
+ row.className='mgroup'
+ box.append(row)
+ function button(parent,label,action){
+  const el=document.createElement('button')
+  el.className='arcsecondary';el.textContent=label;el.onclick=action;parent.append(el);return el
+ }
+ function choose(i){
+  puzzle=!!i;endless=!puzzle;level=i||1;loadBest();screen()
+ }
+ function map(page){
+  cancelAnimationFrame(frame)
+  box.innerHTML='<div class="mgroup"></div><div class="sugarMap"></div>'
+  const nav=box.firstChild,grid=box.lastChild
+  button(nav,'←',()=>map(page-1)).disabled=!page
+  const title=document.createElement('strong')
+  title.textContent=(page*10+1)+' – '+(page*10+10)
+  nav.append(title)
+  button(nav,'→',()=>map(page+1)).disabled=page===9
+  for(let i=page*10+1;i<=page*10+10;i++){
+   const b=button(grid,i,()=>choose(i))
+   b.ariaLabel='Bölüm '+i+' • '+stage(i).name
+   if(i===level&&puzzle)b.classList.add('current')
+   try{if(localStorage.getItem(key+i))b.classList.add('cleared')}catch{}
+  }
+  button(box,'Geri dön',()=>screen(done,message,score,passed))
+ }
+ if(puzzle)box.querySelector('.lv').textContent=level+' / 100 • '+stage(level).name
+ button(row,'Bölüm seç',()=>map(Math.floor(((puzzle?level:tier(id))-1)/10)))
+ button(row,puzzle?'Sonsuz':'Bölümlere dön',()=>choose(puzzle?0:tier(id)))
+}
 if(id===21){
  const mode=document.createElement('button');mode.className='arcsecondary';mode.textContent=puzzle?'Sonsuz':'Bölümler'
  mode.onclick=()=>{puzzle=!puzzle;endless=!puzzle;level=puzzle?tier(id):1;loadBest();screen()}
@@ -156,7 +193,7 @@ start.onclick=()=>{level=next;loadBest();play()};start.focus({preventScroll:true
 }
 function play(){
 stop();ended=false;shot=null;control=new AbortController()
-duration=creative||endless||id===21||id===22?0:id===31?90+10*(level-1):puzzle?60+5*(level-1):45
+duration=creative||endless||id===21||id===22||id===24?0:id===31?90+10*(level-1):puzzle?60+5*(level-1):45
 let failed=false,done='',particles=[],hold=null
 api.sound('tap')
 root.className='playing';root.innerHTML=title+'<div class="arcbar"><div class="points">'+icon(creative?'heart':'star')+'<b>0</b></div>'+(creative?'<button class="finish">Bitir ✓</button>':'<span></span>')+'</div><div class="arena"><canvas width="720" height="960"></canvas></div><div class="hint"></div>'
@@ -173,7 +210,7 @@ const g={...art(c),c,above:0,below:0,side:0,campaign:puzzle,level,t:0,score:0,be
  },end(msg,won=true){failed=!won;done=msg||'Tur bitti!'},hint(str){hint.textContent=str},
  burst(x,y,color='#ffa833'){for(let j=0;j<9;j++)particles.push({x,y,age:0,vx:Math.sin(7*j)*75,vy:Math.cos(7*j)*75-45,color})}
 }
-if(endless)bank=()=>{if(!done&&g.score>+best)try{localStorage.setItem(store+(id===21&&puzzle?'.map.':'.')+level,g.score)}catch{}}
+if(endless)bank=()=>{if(!done&&g.score>+best)try{localStorage.setItem(store+((id===21||id===24)&&puzzle?'.map.':'.')+level,g.score)}catch{}}
 if(creative)root.querySelector('.finish').onclick=()=>{if(instance.finish)instance.finish();else g.end('Harika oldu!')}
 const signal=control.signal
 // A single pixel scale preserves circles. The extra height is world space.
