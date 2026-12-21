@@ -53,8 +53,52 @@ const trays=[
   [[77,67,66,56,46,36,26,25,24,34,33,43,53,63,73,72],[12,11,21,31,41,51,52],[85,95,94,93,92,91,90,80,70,60,50,40,30,20,10,0,1,2,3,4,5,6,7,8,9,19,29,39],[62,61,71,81,82,83,84,74,64,54,44,45,35],[42,32,22,23,13,14,15,16,17,18,28,38,48,49,59,69,79,89,99,98,97,96],[27,37,47,57,58,68,78,88,87,86,76,75,65,55]],
 ]
 const icing=['#f04874','#1babc0','#ffae25','#8758cb','#65b143','#e8622b','#4364c9']
-const marks=['♥','◆','★','✿','▲','✚','●']
+const crust=['#a83659','#137688','#b46220','#603991','#3a792b','#ad401e','#31478d']
 const ink='#633749'
+
+export function biscuit(g,x,y,r,k,done=false,active=false){
+  const {c,circle}=g
+  c.save();c.translate(x,y)
+  const size=r/25*(active?1+.045*Math.sin(g.t*6):1)
+  c.scale(size,size);c.lineJoin='round';c.lineCap='round'
+  const sides=[12,4,3,6,5,10,16][k]
+  function shape(scale,dy,fill,stroke,width){
+    c.beginPath()
+    for(let j=0;j<sides;j++){
+      const a=2*Math.PI*j/sides-Math.PI/2+(k===1?Math.PI/4:0)
+      const rad=[22,26,25,23,23,25,23][k]*scale*(j%2?(k===5?.71:k===6?.86:1):1)
+      c.lineTo(rad*Math.cos(a),rad*Math.sin(a)*(k===6?.8:1)+dy+(k===2?5:0))
+    }
+    c.closePath();c.strokeStyle=stroke;c.lineWidth=width;c.stroke();c.fillStyle=fill;c.fill()
+  }
+  shape(1,2,'#db8540','#864133',5)
+  shape(1,0,'#ffd487','#e69755',3)
+  shape(.79,0,icing[k],'#fff1ce',3.6)
+  const yy=k===2?5:1
+  c.translate(0,yy)
+  for(const side of [-1,1]){
+    const u=side*(k===2?5:6.3)
+    g.ellipse(u*1.45,4,3,1.9,'#ffb5b9')
+    if(done){
+      c.beginPath();c.moveTo(u-2,1);c.quadraticCurveTo(u,-3,u+2,1)
+      c.strokeStyle='#50283a';c.lineWidth=2;c.stroke()
+    }else{
+      g.ellipse(u,0,2.35,3.05,'#482438')
+      circle(u-.65,-1.1,.83,'#fff')
+    }
+  }
+  c.beginPath();c.moveTo(-2.2,2);c.quadraticCurveTo(0,6,2.2,2)
+  c.strokeStyle='#50283a';c.lineWidth=1.65;c.stroke()
+  for(let i=0;i<=k;i++){
+    const a=(i-k/2)*.39
+    circle(12*Math.sin(a),-11*Math.cos(a),k<3?1.95:1.46,'#fff9ef')
+  }
+  if(done){
+    circle(17,-17-yy,8,'#fafff4','#54b58a',1.4)
+    g.text('✓',17,-16-yy,11,'#17764c')
+  }
+  c.restore()
+}
 
 export function cookies(g){
   const level=g.level||1,solution=trays[level-1]
@@ -137,46 +181,33 @@ export function cookies(g){
     notice();g.tone(417+active*35,.09)
   }
   function cookie(i,k){
-    const [x,y]=pos(i),r=Math.min(27,step*.394)
-    const selected=active===k,scale=selected?1+.05*Math.sin(g.t*6):1
-    c.save();c.translate(x,y);c.scale(scale,scale)
-    circle(0,1,r+1,'#ffdf95','#9a5739',1.7)
-    for(let j=0;j<12;j++){
-      const a=j*Math.PI/6
-      circle(.87*r*Math.cos(a),.87*r*Math.sin(a),r*.065,'#cd894e')
-    }
-    circle(0,0,r*.77,icing[k],'#fff4e3',1)
-    text(marks[k],0,.5,r*1.12,'#fff')
-    if(complete(paths[k],k)){
-      const d=r*.74
-      circle(d,-d,r*.38,'#fff')
-      text('✓',d,-d,r*.55,'#198452')
-    }
-    c.restore()
+    biscuit(g,...pos(i),step*.426,k,complete(paths[k],k),active===k)
   }
   function draw(){
     g.sky('candy')
     round(10,8,340,55,21,'#fff9efef','#fff',2)
-    g.pet(40,36,44,win?'wink':'happy',.07*Math.sin(g.t*2))
+    g.pet(40,36+2*Math.sin(g.t*2),48,win?'wink':'happy',.07*Math.sin(g.t*2))
     text(count()+' / '+pairs.length+' çift',110,36,17,ink)
     const pct=filled()/(n*n)
     round(162,30,111,12,6,'#ecd6ca')
     round(162,30,111*pct,12,6,pct===1?'#29bf96':'#ec6797')
     text('%'+Math.floor(pct*100),309,36,16,ink)
-    round(10,72,340,340,19,'#99586a','#fff8ec',3)
+    round(10,76,340,340,21,'#81426d55')
+    round(10,72,340,340,21,'#8e5464','#fff8ec',3)
     const holes=count()===pairs.length&&!win
     for(let i=0;i<n*n;i++){
       const [x,y]=pos(i)
       const empty=holes&&owner(i)<0&&!paths.some(p=>p.includes(i))
-      round(x-step/2+1,y-step/2+1,step-2,step-2,step*.18,empty?'#ffcd78':'#ffead2')
-      circle(x,y,empty?4+2*Math.sin(g.t*6):2.3,empty?'#fff':'#d6a491')
+      round(x-step/2+1.6,y-step/2+1.6,step-3.2,step-3.2,step*.2,empty?'#ffcd78':'#ffc89942')
+      circle(x,y,empty?4+2*Math.sin(g.t*6):step*.062,empty?'#fff':'#ffffff50')
     }
     paths.forEach((p,k)=>{
       if(p.length<2)return
       c.beginPath()
       for(const i of p)c.lineTo(...pos(i))
-      c.strokeStyle='#fff';c.lineWidth=step*.42;c.stroke()
+      c.strokeStyle=crust[k];c.lineWidth=step*.41;c.stroke()
       c.strokeStyle=icing[k];c.lineWidth=step*.32;c.stroke()
+      for(const i of p.slice(1))circle(...pos(i),step*.061,'#fff6ed')
       if(!complete(p,k))circle(...pos(p.at(-1)),step*.105,'#ffffffb8')
     })
     pairs.forEach((pair,k)=>pair.forEach(i=>cookie(i,k)))

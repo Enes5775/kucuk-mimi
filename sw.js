@@ -1,7 +1,7 @@
 // build.cjs fills in the release key and the list of local game files.
 const home=self.registration.scope
 const prefix='kucuk-mimi:'+home+':'
-const version=prefix+'8f9eaf2282a49e1f'
+const version=prefix+'9d039b2e0563af6a'
 const files=["index.html","pwa/manifest.webmanifest","pwa/mimi-180.png","pwa/mimi-192.png","pwa/mimi-512.png","pwa/mimi-mask.png","pwa/mini-landscape.png","pwa/mini-portrait.png"].map(path=>new URL(path,home).href)
 const entry=new URL('index.html',home).href
 self.addEventListener('install',event=>{

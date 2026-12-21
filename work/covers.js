@@ -1,3 +1,4 @@
+import {biscuit} from './cookies'
 import {stage,paintBrick} from './bricks'
 import {art} from './art'
 export const titles=['','Çilek Yağmuru','Bulut Macerası','Serbest Düşüş','Nilüfer Zıplaması','Roket Rakun','Bulut Sörfü','Kaykaycı Rakun','Orman Koşusu','Minik Araba','Yuvarlanan Rakun','Meyve Dilimleme','Balon Partisi','Minik Balık','Renk Eşleştirme','Üzgün Rakunu Bul','Rakun Hafızası','Melodi Hafızası','Saklambaç','Kalp Patlatma','Yıldız Patlatma','Tatlı Eşleştirme','Kurabiye Bağlama','Hediye Kulesi','Şeker Tuğlaları','Donut Bulmacası','Uykucu Hayvanlar','Kayan Rakunlar','Rakun Basketbolu','Minik Futbol','Plaj Voleybolu','Mini Bilardo','Pasta Atölyesi','Rakun Dansı','Müzik Odası','Çiçek Atölyesi','Fotoğraf Stüdyosu','Kalp Yakalama','Çilek Toplama','Balon Zinciri','Mimi Blokları','Ay Postası']
@@ -19,7 +20,17 @@ else if(k==='gift')block(x,y,'#fb628d')
 else if(k==='soccer'||k==='pool'){circle(x,y,w*.46,k==='soccer'?'white':'#433850','#533f60',2);circle(x,y,w*.22,k==='soccer'?'#433850':'white');if(k==='pool')text('8',x,y,17);else for(let j=0;j<5;j++)circle(x+w*.37*Math.cos(j*1.257+t),y+w*.37*Math.sin(j*1.257+t),w*.085,'#433850')}
 else item(k==='candy'?'cake':k,x,y,w,.17*b)
 }
-if(id===24){
+if(id===22){
+ g.c=c
+ round(62,9,225,152,20,'#8e5464','#fff6df',3)
+ for(let j=0;j<3;j++){
+  const y=36+49*j
+  round(86,y-7,171,14,7,['#f04874','#1babc0','#ffae25'][j])
+  for(let i=0;i<6;i++)circle(119+21*i,y,3,'#fff9ee')
+  for(const x of [94,254])biscuit(g,x,y,22,j,false,true)
+ }
+ pet(42,110+3*b,86,'happy',b*.07)
+}else if(id===24){
  c.save();c.translate(60,-14);c.scale(.64,.64)
  for(const tile of stage(level).tiles)paintBrick(g,tile)
  c.restore()
@@ -66,12 +77,12 @@ if(id===26)text('Z z z',160,26-b*4,23,'white')
 }else if(id===18){
 pet(153,64+b*16,105)
 for(let j=0;j<3;j++){ellipse(59+91*j,140,44,33,'#4eaa69');item('leaf',57+91*j,117,83,.3*b+j)}
-}else if(id===16||id===14||id===19||id===20||id===21||id===22 ){
+}else if(id===16||id===14||id===19||id===20||id===21 ){
 pet(70,y+7,113,'wink',-.11)
 let colors=['#f472a6','#57cbc4','#a086ed','#ffb84c']
 for(let j=0;j<6;j++){
 let x=151+j%3*49,z=60+Math.floor(j/3)*56+4*Math.sin(t*3+j)
-if(id===22&&j%3<2){c.fillStyle='#fffeea';c.fillRect(x,z,48,5)}
+
 if(id===16||id===14 )round(x-21,z-23,43,46,8,colors[(j+1)%4],'#fff8ea',3)
 if(id===16&&j!==1&&j!==5)text('?',x,z,26,'white')
 else{c.save();if(j%3&&id!==16)c.filter='hue-rotate('+(j%3*117)+'deg)';deco(id===21?['cake','cookie','berry'][j%3]:a,x,z,43);c.restore()}
