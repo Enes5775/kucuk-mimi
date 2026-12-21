@@ -1,3 +1,4 @@
+import {orbit} from './orbit'
 import {blocks} from './blocks'
 import {recipe} from './recipe'
 import {cookies} from './cookies'
@@ -10,7 +11,7 @@ import {studio,help as st} from './studio'
 import {titles,category,drawCover} from './covers'
 import {startGame as oldGame} from './games'
 const legacy={16:'cards',33:'rhythm',37:'catch',38:'berry',39:'bubble'}
-const helps={40:"Üç parçayı istediğin sırayla sürükle veya seçip kareye dokun. Dolu satır ve sütunlar silinir. Tahtayı boşalt, 250 puan kazan ve renkleri değiştir!",...m,...l,...s,...st}
+const helps={41:'Paket aya döndüğünde dokun ya da boşluğa bas. Tam isabetler seri yapar. Dördüncü teslimattan sonra ay da hareket eder!',40:"Üç parçayı istediğin sırayla sürükle veya seçip kareye dokun. Dolu satır ve sütunlar silinir. Tahtayı boşalt, 250 puan kazan ve renkleri değiştir!",...m,...l,...s,...st}
 const filters=['Tümü','Aksiyon','Bulmaca','Spor','Atölye','Bonus']
 let filter=0,scroll=0,last=0
 // Finishing one mini-game never gates another. Save each track separately.
@@ -47,6 +48,7 @@ const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isInte
 function show(){
 observer.disconnect();visible.clear()
 const ids=titles.map((_,i)=>i).filter(i=>i&&(!filter||category(i)===filter))
+if(ids.includes(41)){ids.splice(ids.indexOf(41),1);ids.unshift(41)}
 if(ids.includes(40)){ids.splice(ids.indexOf(40),1);ids.unshift(40)}
 root.querySelectorAll('[data-filter]').forEach((b,i)=>b.setAttribute('aria-pressed',filter===i))
 count.textContent=ids.length
@@ -86,7 +88,7 @@ tick=requestAnimationFrame(animate)
 animate(0)
 return ()=>{cancelAnimationFrame(tick);observer.disconnect();visible.clear()}
 }
-export function factory(id){return id===40?(_,g)=>blocks(g):id===22?(_,g)=>cookies(g):id<=10?motion:id>=32?studio:([11,12,13,23,24,28,29,30,31].includes(id)?sports:logic)}
+export function factory(id){return id===41?(_,g)=>orbit(g):id===40?(_,g)=>blocks(g):id===22?(_,g)=>cookies(g):id<=10?motion:id>=32?studio:([11,12,13,23,24,28,29,30,31].includes(id)?sports:logic)}
 export function startGame(key,host,api){
 if(Object.values(legacy).includes(key)){
  const id=Number(Object.keys(legacy).find(i=>legacy[i]===key))
@@ -95,7 +97,7 @@ if(Object.values(legacy).includes(key)){
  return stop
 }
 const id=Number(key),name=titles[id],creative=id>=32&&id<=36,campaign=staged(id)
-let puzzle=campaign,endless=id===40||id<=13||[19,23,24].includes(id)
+let puzzle=campaign,endless=id===41||id===40||id<=13||[19,23,24].includes(id)
 let level=tier(id),duration=0
 host.innerHTML='<section id="arcade" style="--bg:'+['','#c3eaff','#e1d4ff','#b7ecd9','#ffc2db'][category(id)]+'"></section>'
 const root=host.firstChild,title='<div class="mtop">'+back+'<h2>'+name+'</h2>'+home+'</div>',store='kucuk-mimi.score.'+id+([8,9,13,23,4,11,12,19,21,22,24].includes(id)?'.v2':'')
@@ -163,7 +165,7 @@ if(creative||id===9)root.querySelector('.points').hidden=true
 if(puzzle)root.querySelector('.arcbar').firstElementChild.insertAdjacentHTML('afterend','<strong class="lv">Sv. '+level+' / '+cap(id)+'</strong>')
 const canvas=root.querySelector('canvas'),c=canvas.getContext('2d'),label=root.querySelector('b'),clock=root.querySelector('.arcbar span'),hint=root.querySelector('.hint')
 let showLives
-const g={...art(c),c,above:0,below:0,side:0,campaign:puzzle,level,t:0,score:0,tone:api.tone,pose:api.act,photo:api.photo,name:api.name,
+const g={...art(c),c,above:0,below:0,side:0,campaign:puzzle,level,t:0,score:0,best:Number(best)||0,tone:api.tone,pose:api.act,photo:api.photo,name:api.name,
  add(n,x=180,y=180){
  g.score=Math.max(0,g.score+n);label.textContent=g.score
  if(n)particles.push({x,y,age:0,vx:0,vy:-52,n})
@@ -237,9 +239,9 @@ function handle(e){
  if(!instance.multi&&hold!==e.pointerId&&!(type==='move'&&e.pointerType==='mouse'&&hold==null))return
  const box=canvas.getBoundingClientRect(),rawX=(e.clientX-box.left)*canvas.width/(2*box.width)-g.side,x=Math.max(0,Math.min(360,rawX)),y=(e.clientY-box.top)*canvas.height/(2*box.height)-g.above
  if(type==='up'||type==='cancel'){active.delete(e.pointerId);if(hold===e.pointerId)hold=null}
- if(type==='down'&&(rawX<0||rawX>=360||y<0||y>=480)&&![1,2,3,4,5,6,7,8,9,10,11,12,13,23,24].includes(id)){hold=null;return}
+ if(type==='down'&&(rawX<0||rawX>=360||y<0||y>=480)&&![1,2,3,4,5,6,7,8,9,10,11,12,13,23,24,40,41].includes(id)){hold=null;return}
  if(type==='cancel'&&instance.cancel)instance.cancel()
- else instance[type==='cancel'?'up':type]?.(x,y,e.pointerId)
+ else instance[type==='cancel'?'up':type]?.(x,y,e.pointerId,e.pointerType)
  e.preventDefault()
 }
 canvas.addEventListener('lostpointercapture',e=>{

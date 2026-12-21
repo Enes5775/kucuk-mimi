@@ -7,9 +7,9 @@ export const help={
   23:'Dokun ve hediyeyi bırak. Taşan her parça kesilir. Kulenin yanına üç kez düşürmeden ne kadar yükselebilirsin?',
   24:'Dokunarak başlat, yastığı kaydırarak topu sektir. Yıldızlar komşu şekerleri de kırar. Her dalgada top biraz daha hızlanır!',
   28:'Basılı tut, çemberin gideceği yere nişan al ve bırak. Tam ortadan geçirince üç puan, üst üste üçüncü basketten itibaren bir ek puan kazan!',
-  29:'Kalede boş bir köşeyi hedefle ve kaleci uzaklaşınca bırak. Yıldızlı köşeye atılan gol üç puan! Kaleci zamanla şut yönüne atlamayı öğrenir.',
+  29:'Köşeyi seç, halka yeşile gelince bırak. Sert şut kaleciye daha az zaman verir. Kaleci tekrar ettiğin köşeyi öğrenir. Yıldızlı gol 3 puan!',
   30:'Soldaki Mimi’yi sürükle. Topu tam ortada karşıla ve hızlı bir smaç vur. Kenardan karşılarsan topu o tarafa yönlendirirsin.',
-  31:'Beyaz toptan geriye çekip bırak. Çekiş mesafesi gücü belirler. Renkli topları ceplere gönder. Altın cep ve banttan seken renkli top bonus kazandırır. Beyazı düşürmek bir puan götürür.'
+  31:'Beyaz toptan geriye çekip bırak. Çekiş mesafesi gücü belirler. Renkli topları ceplere gönder. Altın cep, banttan sekme ve art arda isabet bonus kazandırır. Kesikli çizgi renkli topun yönüdür. Beyazı düşürmek bir puan götürür.'
 }
 const tau=Math.PI*2, sin=Math.sin, cos=Math.cos, abs=Math.abs,
   clamp=(x,a,b)=>Math.max(a,Math.min(x,b)),rand=(a,b)=>a+Math.random()*(b-a),
@@ -547,26 +547,56 @@ function penalty(g){
   let step=0,reach=47
   let ball=null,target=null,x=180,y=401,keeper=180,phase=0,shots=0,feedback='',win=false
   const corners=[[65,117],[295,204],[295,117],[65,204]]
-  let star=0,dive=0
+  let star=0,dive=0,height=170,held=0,from=180,startY=170,saveX=180,saveY=170
+  let prevX=0,prevY=0,streak=0
+  const timing=()=>.5-.5*cos(held*(5.3+pace(g)*1.5))
+  const hand=(side)=>[keeper+side*reach,height+sin(g.t*5+side)*9+(ball&&Math.sign(dive)===side?(saveY-height)*.48:0)]
   g.hint('Kalecinin uzanamadığı köşeyi seç')
   const move=(u,v)=>{if(target&&!ball)target={x:clamp(u,47,313),y:clamp(v,103,222)}}
   return{
-    down(u,v){if(!ball){target={};move(u,v)}},move,
-    up(u,v){if(target&&!ball){move(u,v);ball=target;target=null;phase=0;shots++;g.tone(177,.14,'triangle',59)}},
+    down(u,v){if(!ball){held=0;target={};move(u,v)}},move,cancel(){target=null},blur(){target=null},
+    up(u,v){
+      if(!target||ball)return
+      move(u,v)
+      ball={...target,power:timing()};target=null;phase=0;shots++
+      from=keeper;startY=height
+      const read=dist(prevX-ball.x,prevY-ball.y)<56
+      const accuracy=read?.99:.61+pace(g)*.21
+      saveX=clamp(from+(ball.x-from)*accuracy+rand(-17,17),45,315)
+      saveY=clamp(170+(ball.y-170)*accuracy+rand(-16,16),109,219)
+      prevX=ball.x;prevY=ball.y;ball.read=read
+      g.tone(177+ball.power*112,.14,'triangle',59)
+    },
     update(dt){
       step+=dt*(1.52+.13*level+.72*pace(g))
-      const patrol=180+110*sin(step+.32*sin(g.t*1.5))
-      dive=ball?clamp(ball.x-patrol,-1,1)*Math.min(26,shots*2)*clamp((phase-.42)*1.9,0,1):0
-      keeper=clamp(patrol+dive,55,305)
-      reach=47+level*2+Math.min(13,shots*.88)
-      if(!ball)return
-      const old=phase;phase+=dt/.51
+      reach=40+Math.min(7,shots*.36)
+      if(!ball){
+        held+=dt
+        const patrol=180+87*sin(step+.55*sin(step*1.47))+17*cos(2.3*step)
+        keeper+=(patrol-keeper)*Math.min(1,dt*7)
+        height+=(174+8*cos(step*3)-height)*Math.min(1,dt*9)
+        dive=0;return
+      }
+      const duration=.62-.29*ball.power
+      const old=phase;phase+=dt/duration
+      const delay=ball.read?.055:.17-.045*pace(g)
+      const elapsed=Math.max(0,Math.min(phase,1)*duration-delay)
+      const speed=256+54*pace(g)+(ball.read?127:0)
+      const recovery=clamp((phase-1.27)/.98,0,1)
+      dive=clamp(saveX-from,-elapsed*speed,elapsed*speed)*(1-.45*recovery)
+      keeper=clamp(from+dive,54,306)
+      height=startY+clamp(saveY-startY,-elapsed*168,elapsed*168)*(1-recovery)-sin(Math.PI*clamp(phase/1.36,0,1))*Math.min(12,abs(dive)/6)
       const progress=Math.min(phase,1)
       x=180+(ball.x-180)*progress;y=401+(ball.y-401)*progress-145*progress*(1-progress)
       if(old<1&&phase>=1){
         const [sx,sy]=corners[star],bonus=dist(x-sx,y-sy)<=23
-        win=dist(ball.x-keeper,(ball.y-166)*.67)>reach+14
-        if(win){g.add(bonus?3:1,x,y);g.burst(x,y,'#ffe675');g.tone(bonus?980:750,.33,'triangle',1200)}
+        win=dist(ball.x-keeper,(ball.y-height)*.86)>49&&[-1,1].every(side=>{
+          const [hx,hy]=hand(side)
+          return dist(ball.x-hx,ball.y-hy)>25
+        })
+        streak=win?streak+1:0
+        if(streak>1)g.burst(180,288,'#ffdf75')
+        if(win){g.add((bonus?3:1)+(streak>=3?1:0),x,y);g.burst(x,y,'#ffe675');g.tone(bonus?980:750,.33,'triangle',1200)}
         else g.tone(350,.29,'triangle',165)
         feedback=win?(bonus?'Yıldızlı gol!':'Gol!'):'Kaleci kurtardı!'
       }
@@ -589,10 +619,15 @@ function penalty(g){
       g.circle(sx,sy,23,'#ffcf3844','#ffdf79',2)
       g.item('star',sx,sy,28+sin(g.t*6)*3,.2*sin(g.t*4))
       oval(c,keeper,233,55,8,'#1e73596c')
-      g.pet(keeper,180-abs(cos(g.t*4))*10,103,feedback&&win?'sad':'happy',sin(g.t*3)*.16+dive*.017)
-      for(const s of [-1,1])orb(g,keeper+s*reach,166+sin(g.t*5+s)*14,12,'#ffb637')
+      g.pet(keeper,height,100,feedback&&win?'sad':'happy',sin(g.t*3)*.08+clamp(dive*.009,-.96,.96))
+      for(const s of [-1,1])orb(g,...hand(s),12,'#ffb637')
       if(target){
-        for(let i=1;i<12;i++)g.circle(180+(target.x-180)*i/12,401+(target.y-401)*i/12,3,'white')
+        for(let i=1;i<12;i++)g.circle(180+(target.x-180)*i/12,401+(target.y-401)*i/12-145*i*(12-i)/144,2.5,'white')
+        const t=timing()
+        g.circle(180,401,32,null,'#37536180',6)
+        c.beginPath();c.arc(180,401,32,-tau/4,tau*(t-.25));c.lineWidth=6;c.strokeStyle=t>.79?'#78ffad':'#ffe678';c.stroke()
+        g.round(115,302,130,12,6,'#364452aa');g.round(216,302,29,12,6,'#8bf3aa')
+        g.circle(121+118*t,308,6,'#fff','#804976',1.5)
         g.circle(target.x,target.y,16,'#ffee6077','#ffe465',3);g.circle(target.x,target.y,4,'#fff')
       }
       const r=ball?24-12*Math.min(phase,1):24
@@ -604,7 +639,7 @@ function penalty(g){
         g.circle(.84*r*cos(a),.84*r*sin(a),r*.15,'#493c57');path(c,[0,0,.84*r*cos(a),.84*r*sin(a)],'#c7c5d5',1)
       }
       g.circle(0,0,r*.39,'#493c57');c.restore()
-      if(feedback)cap(g,180,311,feedback,165)
+      if(feedback)cap(g,180,311,feedback+(streak>1?'  ×'+streak:''),180)
     }
   }
 }
@@ -688,7 +723,7 @@ function volley(g){
 function pool(g){
   const c=g.c,balls=[],R=10.5,level=tier(g),radius=25-level*1.25
   const pockets=[[29,35],[331,35],[29,240],[331,240],[29,445],[331,445]]
-  function add(x,y,col){balls.push({x,y,col,vx:0,vy:0})}
+  function add(x,y,col){balls.push({x,y,col,vx:0,vy:0,num:balls.length})}
   add(180,354,'#fffdfa')
   const cue=balls[0]
   const setup=[
@@ -699,7 +734,40 @@ function pool(g){
     [[180,153],[169,134],[191,134],[158,115],[180,115],[202,115],[180,94]]
   ][level]
   setup.forEach(([x,y],i)=>add(x,y,colors[i]||'#f5de69'))
-  let ready=true,pull=null,flash=0,gold=1
+  let ready=true,pull=null,flash=0,gold=1,combo=0,potted=0,foul=false
+  function aim(dx,dy,power){
+    // Trace the cue centre to the first contact, including one rail bounce.
+    let x=cue.x,y=cue.y,remaining=Math.min(530,Math.pow(703*power,2)/328)
+    for(let leg=0;leg<2&&remaining>0;leg++){
+      const tx=dx?(dx>0?321-x:39-x)/dx:Infinity
+      const ty=dy?(dy>0?435-y:45-y)/dy:Infinity
+      let length=Math.min(remaining,tx,ty),hit=null
+      for(const b of balls){
+        if(b===cue)continue
+        const u=b.x-x,v=b.y-y,dot=u*dx+v*dy
+        const disc=4*R*R-(u*dy-v*dx)**2
+        if(disc<0||dot<=0)continue
+        const contact=Math.max(0,dot-Math.sqrt(disc))
+        if(contact<length){length=contact;hit=b}
+      }
+      for(let i=leg?5:15;i<length;i+=8)g.circle(x+dx*i,y+dy*i,1.9,leg?'#ffe594':'#fff')
+      x+=dx*length;y+=dy*length
+      if(hit){
+        g.circle(x,y,R,'#fff4','#fff',1.5)
+        const nx=(hit.x-x)/(2*R),ny=(hit.y-y)/(2*R),normal=dx*nx+dy*ny
+        for(let i=15;i<104-level*9;i+=7){
+          const u=hit.x+nx*i,v=hit.y+ny*i
+          if(u<29||u>331||v<35||v>445)break
+          g.circle(u,v,2.4,'#ffdf77')
+        }
+        path(c,[x,y,x+(dx-normal*nx)*46,y+(dy-normal*ny)*46],'#ffffffab',2)
+        break
+      }
+      if(pockets.some(([u,v])=>dist(u-x,v-y)<radius))break
+      remaining=(remaining-length)*.69
+      if(tx<ty)dx=-dx;else dy=-dy
+    }
+  }
   g.hint('Beyaz toptan geriye çek ve bırak')
   function move(x,y){
     if(!pull)return
@@ -713,10 +781,10 @@ function pool(g){
       b.x+=b.vx*dt;b.y+=b.vy*dt
       const pocket=pockets.findIndex(([x,y])=>dist(b.x-x,b.y-y)<radius)
       if(pocket!==-1){
-        if(i===0){b.vx=b.vy=0;b.out=true;g.add(-1,b.x,b.y);g.tone(192,.23,'triangle',87)}
+        if(i===0){b.vx=b.vy=0;b.out=true;foul=true;combo=0;g.add(-1,b.x,b.y);g.tone(192,.23,'triangle',87)}
         else{
-          const bonus=pocket===gold
-          g.add(1+(bonus?2:0)+(b.bank?1:0),b.x,b.y);g.burst(b.x,b.y,bonus?'#ffdc52':b.col);g.tone(bonus?780:474,.24,'sine',1110)
+          const bonus=pocket===gold;potted++
+          g.add(1+(bonus?2:0)+(b.bank?1:0)+Math.min(3,combo+potted-1),b.x,b.y);g.burst(b.x,b.y,bonus?'#ffdc52':b.col);g.tone(bonus?780:474,.24,'sine',1110)
           balls.splice(i,1)
           if(balls.length===1){g.end('Masa tertemiz!');return true}
         }
@@ -742,12 +810,12 @@ function pool(g){
     }
   }
   return {
-    down(x,y){if(ready)pull={x,y,dx:0,dy:-1,power:0}},move,
+    cancel(){pull=null},blur(){pull=null},down(x,y){if(ready)pull={x,y,dx:0,dy:-1,power:0}},move,
     up(x,y){
       if(!pull)return
       move(x,y)
       if(pull.power>.05){
-        for(const b of balls)b.bank=false
+        potted=0;foul=false;for(const b of balls)b.bank=false
         cue.vx=pull.dx*pull.power*703;cue.vy=pull.dy*pull.power*703
         g.tone(637,.07,'triangle',131);ready=false;g.hint('Masada '+(balls.length-1)+' renkli top var')
       }
@@ -765,7 +833,7 @@ function pool(g){
             if(!balls.slice(1).some(b=>dist(cue.x-b.x,cue.y-b.y)<24))break
           }
         }
-        gold=(gold+Math.floor(rand(1,6)))%6
+        combo=potted&&!foul?combo+1:0;gold=(gold+Math.floor(rand(1,6)))%6
         ready=true;g.hint('Geriye çekip nişan al')
       }
     },
@@ -789,13 +857,7 @@ function pool(g){
       for(let i=1;i<8;i++)if(i!==4)for(let x of [14,346])g.circle(x,35+i*51.25,2.2,'#ffe2bb')
       if(ready&&pull&&pull.power){
         const {dx,dy,power}=pull
-        const guide=410-level*36-(setup.length-balls.length+1)*19
-        for(let i=17;i<guide;i+=9){
-          const x=cue.x+dx*i,y=cue.y+dy*i
-          if(x<34||x>326||y<39||y>441)break
-          if(balls.slice(1).some(b=>dist(x-b.x,y-b.y)<21)){g.circle(x,y,R,'#fff3','#fff',1.5);break}
-          g.circle(x,y,2.2,'#fff')
-        }
+        aim(dx,dy,power)
         const d=18+25*power
         path(c,[cue.x-dx*d,cue.y-dy*d,cue.x-dx*(d+101),cue.y-dy*(d+101)],'#ffdc91',7)
         path(c,[cue.x-dx*d,cue.y-dy*d,cue.x-dx*(d+7),cue.y-dy*(d+7)],'#fff',5)
@@ -803,7 +865,13 @@ function pool(g){
         g.round(78,456,204*power,8,4,'#ffde74')
       }
       if(ready&&!pull)g.circle(cue.x,cue.y,16+sin(g.t*5)*2,'#fff2','#fff9',1.6)
-      for(const b of balls)if(!b.out)orb(g,b.x,b.y,R,b.col)
+      for(const b of balls)if(!b.out){
+        orb(g,b.x,b.y,R,b.col)
+        if(b.num){g.circle(b.x,b.y,6.5,'#fffbed');g.text(String(b.num),b.x,b.y+.5,10,'#412e52')}
+      }
+      if(ready&&!pull){
+        g.text((balls.length-1)+' top'+(combo?'  •  Seri ×'+combo:''),180,458,12,'#fff3cf')
+      }
     }
   }
 }

@@ -18,6 +18,63 @@ const variants=patterns.map(p=>[0,1,2,3].map(turn=>shape(p,turn)))
 const random=n=>Math.floor(Math.random()*n)
 const lines=Array.from({length:16},(_,i)=>Array.from({length:8},(_,j)=>i<8?8*i+j:i-8+8*j))
 const X=20,Y=56,D=40
+// Precompute each distinct orientation and its legal board footprints once.
+const catalog=[]
+const seen=new Set()
+for(const [family,group] of [...variants,[shape('1',0)]].entries())for(const p of group){
+ const key=p.cells.map(([x,y])=>x+8*y).sort((a,b)=>a-b).join(',')
+ if(seen.has(key))continue
+ seen.add(key)
+ const spots=[]
+ for(let y=0;y<=8-p.h;y++)for(let x=0;x<=8-p.w;x++){
+  const ids=p.cells.map(([u,v])=>x+u+8*(y+v))
+  const touched=Array.from(new Set(ids.flatMap(i=>[i>>3,8+i%8])))
+  spots.push({ids,touched})
+ }
+ catalog.push({...p,family,spots})
+}
+// Try a route through all three pieces on a scratch board. Only the pieces
+// are dealt. The player decides where they go, and in what order.
+function plan(board,turn){
+ const sim=board.slice(),bag=[]
+ for(let slot=0;slot<3;slot++){
+  const counts=lines.map(line=>line.reduce((n,i)=>n+!!sim[i],0))
+  const used=counts.slice(0,8).reduce((a,b)=>a+b,0)
+  const rescue=used>=34||used>=23&&Math.random()<.38
+  let best=-Infinity,winner
+  for(const p of catalog){
+   const n=p.cells.length
+   if(n===1&&used<38)continue
+   if(turn<9&&n>6)continue
+   if(turn===0&&slot<2&&(p.family!==3||p.h!==1))continue
+   const style=Math.random()*10+(rescue?0:n*(used<20?.95:.45))-(bag.some(b=>b.family===p.family)?6:0)
+   for(const spot of p.spots){
+    const {ids,touched}=spot
+    if(ids.some(i=>sim[i]))continue
+    let full=0,fit=0
+    for(const line of touched){
+     let k=counts[line]
+     for(const i of ids)if((line<8?i>>3:8+i%8)===line)k++
+     if(k===8)full++
+     else fit+=k*k*.019
+    }
+    const rank=style+fit+Math.random()*2+full*full*(rescue?15:used<18?.35:2)
+    if(rank>best){best=rank;winner={p,spot}}
+   }
+  }
+  if(!winner){
+   const p=catalog.at(-1)
+   winner={p,spot:p.spots.find(o=>!sim[o.ids[0]])}
+  }
+  bag.push(winner.p)
+  for(const i of winner.spot.ids)sim[i]=1
+  const cleared=lines.filter(line=>line.every(i=>sim[i]))
+  for(const line of cleared)for(const i of line)sim[i]=0
+ }
+ if(turn)for(let i=2;i>0;i--){const j=random(i+1);[bag[i],bag[j]]=[bag[j],bag[i]]}
+ return bag
+}
+
 export function blocks(g){
  const {c,round,circle,text}=g
  const board=Array(64).fill(0)
@@ -31,20 +88,7 @@ export function blocks(g){
  }
  function deal(){
   const offset=random(5)
-  // Always offer a legal move when a new tray arrives. Larger shapes enter gradually.
-  tray=Array.from({length:3},(_,i)=>{
-   let piece
-   if(!turn&&i<2)piece=variants[3][0]
-   else{
-    const max=Math.min(variants.length,8+Math.floor(turn/9))
-    const options=variants.slice(0,max).flat()
-    if(i===0){
-     const viable=options.filter(playable)
-     piece=viable.length?viable[random(viable.length)]:shape('1',0)
-    }else piece=options[random(options.length)]
-   }
-   return {...piece,color:3+(offset+2*i)%5}
-  })
+  tray=plan(board,turn||Number(g.best>0)).map((piece,i)=>({...piece,color:3+(offset+2*i)%5}))
  }
  deal()
  function preview(p,x,y){
@@ -64,26 +108,31 @@ export function blocks(g){
   bonus=n>0&&!board.some(Boolean)
   if(n){
    clears+=n;chain++;grace=2
+   if(n>1)for(const line of full){
+    const mid=line[3]
+    g.burst(X+(mid%8+.5)*D,Y+(Math.floor(mid/8)+.5)*D,'#ffe988')
+   }
    if(bonus){
     themeRound++;theme=(theme+1)%fabrics.length
     g.burst(180,180,'#ffed8c')
    }
    g.tone(480+Math.min(chain,8)*37,bonus?.58:.28,'sine',bonus?1540:920)
   }else{
-   if(--grace<=0)chain=0
+   if(--grace<0)chain=0
    g.tone(320+p.cells.length*22,.13,'sine',610)
   }
   g.add(ids.length+n*n*20*Math.min(8,chain)+(bonus?250:0),X+(x+p.w/2)*D,Y+(y+p.h/2)*D)
   if(!tray.some(Boolean))deal()
   if(!tray.some(p=>p&&playable(p)))ending=g.t+.87
  }
- function down(x,y){
+ const gap=()=>Math.min(86,(g.extraY||0)*.73)
+ function down(x,y,id,pointer='touch'){
   if(ending)return
-  if(y>=388&&y<=480){
+  if(y>=388+gap()&&y<=480+gap()){
    const slot=Math.floor(x/120)
    if(!tray[slot])return
    selected=slot
-   drag={x,y,tray:true,moved:false}
+   drag={x,y,tray:true,moved:false,touch:pointer!=='mouse'}
    g.tone(410,.065,'sine',540)
   }else if(selected>=0&&x>=X&&x<X+D*8&&y>=Y&&y<Y+D*8){
    drag={x,y,tray:false}
@@ -96,9 +145,11 @@ export function blocks(g){
   if(drag.tray){
    if(!drag.moved&&Math.hypot(x-drag.x,y-drag.y)<6)return
    drag.moved=true
-   // Lift the piece above the finger, easing the offset near the top row.
-   y-=Math.min(38,Math.max(0,(y-Y-p.h*D/2)*.6))
-   if(y>Y+8*D+6){target=null;return}
+   // Keep the bottom row reachable even on short phones.
+   const lift=drag.touch?Math.min(107+20*(p.h-1),68+gap()+20*(p.h-1)):0
+   y-=lift
+   drag.cx=x;drag.cy=y
+   if(y>Y+8*D+8||y<Y-22||x<X-17||x>360-X+17){target=null;return}
   }
   const u=Math.max(0,Math.min(8-p.w,Math.round((x-X)/D-p.w/2)))
   const v=Math.max(0,Math.min(8-p.h,Math.round((y-Y)/D-p.h/2)))
@@ -108,7 +159,7 @@ export function blocks(g){
  function up(x,y){
   if(!drag)return
   move(x,y)
-  if(target&&x>=X-15&&x<=355&&y>=Y-14&&y<=416){
+  if(target&&x>=X-15&&x<=355&&y>=Y-14&&y<=480+gap()){
    if(target.ok)place()
    else{invalid=g.t;g.tone(240,.12,'triangle',150)}
   }
@@ -153,9 +204,9 @@ export function blocks(g){
     const hop=age<.22&&placed.includes(i)?3*Math.sin(age/.22*Math.PI):0
     tile(x,y-hop,D,fabrics[theme][board[i]],i%7===0)
    }
-   if(target?.lit.has(i))round(x,y,D,D,8,'#fffdb989','#fff',1.5)
+   if(target?.lit.has(i))round(x,y,D,D,8,'#fffdb989','#fff',2.5)
   }
-  if(target){
+  if(target&&!drag?.moved){
    c.save();c.globalAlpha=.73
    for(const i of target.ids)tile(X+i%8*D,Y+Math.floor(i/8)*D,D,target.ok?fabrics[theme][tray[selected].color]:'#ff3d56')
    c.restore()
@@ -166,6 +217,7 @@ export function blocks(g){
    c.save();c.translate(x,y);c.rotate(age*4);c.globalAlpha=size/40
    tile(-size/2,-size/2,size,color);c.restore()
   }
+  c.save();c.translate(0,gap())
   for(let i=0;i<3;i++){
    const piece=tray[i],active=i===selected
    const x=60+120*i+(active&&g.t-invalid<.25?3*Math.sin((g.t-invalid)*60):0)
@@ -173,8 +225,23 @@ export function blocks(g){
    if(!piece){circle(x,435,4,'#ffffffac');continue}
    const d=Math.min(24,95/piece.w,68/piece.h)
    c.save()
-   if(active&&target)c.globalAlpha=.4
+   if(active&&drag?.moved)c.globalAlpha=.18
    for(const [u,v] of piece.cells)tile(x+(u-piece.w/2)*d,435+(v-piece.h/2)*d,d,colors[piece.color-3])
+   c.restore()
+  }
+  c.restore()
+  if(drag?.moved){
+   const p=tray[selected]
+   const cx=target?X+(target.x+p.w/2)*D:drag.cx
+   const cy=target?Y+(target.y+p.h/2)*D:drag.cy
+   c.save()
+   c.globalAlpha=target?.ok ? .97 : .66
+   for(const [u,v] of p.cells){
+    const x=cx+(u-p.w/2)*D,y=cy+(v-p.h/2)*D
+    round(x+1,y+5,38,38,10,'#36183255')
+    tile(x,y,D,target&&!target.ok?'#ee5674':colors[p.color-3])
+    round(x+1,y+1,38,38,9,null,'#fff9ea',1.8)
+   }
    c.restore()
   }
  }
