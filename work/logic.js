@@ -1,3 +1,4 @@
+import {recipe} from './recipe'
 export const help={
   14:'Mimi’nin elindeki çiçeği aynı renkli saksıya yerleştir. Saksıya dokunabilir veya çiçeği sürükleyebilirsin.',
   15:'Gülen rakunların arasındaki tek üzgün rakunu bul. Ona dokunarak neşelendir!',
@@ -309,16 +310,71 @@ export function logic(id,g){
     const map=candy&&g.campaign,stage=g.level||1
     let seed=stage*733+415
     const drawType=()=>map?Math.floor((seed=seed*16807%2147483647)/2147483647*types):rand(types)
-    let moves=[5,10,10,15,5,10,15,10,15,20][(stage-1)%10],hits=0
-    if(map)types=stage<16?4:stage<66?5:6
+const mission=recipe(stage)
+    let moves=mission.moves,hits=0,locked=mission.locks.length,remaining=mission.total
+    const {hp,kind,power,quota}=mission
+    if(map)types=stage<16?4:stage<76?5:6
     const targetType=map&&stage%3===0?(stage*7+Math.floor(stage/3))%types:-1
-    if(stage===75)moves=10
-    const quota=Math.floor(moves*(2.25+stage*.016+(stage%10===0?.48:0)))
-    const bonusGoal=targetType<0?0:Math.ceil(moves*(.36+stage*.002))
+    const bonusGoal=targetType<0?0:Math.ceil(moves*.32)
+    function impact(blast,original){
+      const used=new Set()
+      for(const p of blast){
+        if(mission.ch<8&&!original.includes(p))continue
+        const special=power[p]
+        if(!special)continue
+        used.add(p)
+        for(let j=0;j<36;j++){
+          const dx=Math.abs(b.X(p)-b.X(j)),dy=Math.abs(b.Y(p)-b.Y(j))
+          if(special==='row'&&!dy||special==='col'&&!dx||special==='box'&&dx<=1&&dy<=1)blast.add(j)
+        }
+      }
+      const keys=[...blast].filter(i=>power[i]==='key').length
+      const open=keys>=locked
+      const blocked=mission.locks.slice(keys,locked)
+      const damage=b.all.filter(i=>hp[i]&&!blocked.includes(i)&&(blast.has(i)||kind[i]!=='bal'&&b.around(i).some(q=>blast.has(q))))
+      if(mission.ch>=6&&original.length>=4){
+        const q=b.all.find(i=>hp[i]&&!damage.includes(i)&&!blocked.includes(i))
+        if(q!=null)damage.push(q)
+      }
+      return {damage,open,used,keys}
+    }
+    function affect(blast,ids){
+      const {damage,used,keys}=impact(blast,ids)
+      if(keys){mission.locks.splice(0,keys);locked=mission.locks.length;hint(locked?'Bir anahtar daha bul!':'Kilit açıldı! Kalan katları temizle.')}
+      for(const q of used)power[q]=''
+      if(keys)for(const q of blast)if(power[q]==='key')power[q]=''
+      for(const q of damage){hp[q]--;remaining--;burst(...b.xy(q),kind[q]==='bal'?'#ffc242':kind[q]==='buz'?'#55ccff':'#ed4978')}
+      if(damage.length)tone(645,.13,'triangle',985)
+    }
+    function tile(i,x,y){
+      if(!hp[i])return
+      const ice=kind[i]==='buz',honey=kind[i]==='bal'
+      const fill=ice?'#9eeaff':honey?'#ffd064':'#fc80a8',edge=ice?'#298bb9':honey?'#b96813':'#bc3467'
+      round(x-24,y-24,48,48,ice?6:14,fill,edge,2.6)
+      if(hp[i]>1)round(x-20,y-20,40,40,7,'#ffffff22','#fff',2)
+      if(ice)path('#fff',2,[[x-20,y+3],[x-11,y-6],[x-14,y-10],[x-3,y-21]])
+      if(honey)for(let j=-1;j<=1;j++)round(x-18,y+j*10-3,36,6,3,'#ea931877')
+    }
+    function token(i,x,y){
+      const special=power[i],closed=mission.locks.includes(i)
+      if(hp[i]){
+        const color={bal:'#af5c00',buz:'#187ab8',reçel:'#b91c53'}[kind[i]]
+        circle(x+15,y+15,9,color,white,1.3);text(hp[i],x+15,y+15,12,white)
+      }
+      if(!special&&!closed)return
+      at(x-13,y-13,0,1,()=>{
+        circle(0,0,11,closed?'#3c254c':special==='key'?'#a85407':'#6936b6',white,1.6)
+        if(closed){circle(0,-3,4,null,white,2);round(-6,-2,12,9,2,white);circle(0,2,1.6,ink)}
+        else if(special==='key'){circle(-3,-3,3.4,null,'#ffe567',2.3);path('#ffe567',2.5,[[0,0],[5,5],[7,3]])}
+        else if(special==='box'){round(-7,-5,14,12,2,'#ff6593');round(-1,-6,2,13,0,white);round(-7,-3,14,2,0,white)}
+        else text(special==='row'?'↔':'↕',0,0,16,white)
+      })
+    }
+
     const goal=heart?50+8*tier:star?32+4*tier:42+4*tier
     let a=[],pathIds=[],selected=-1,start=-1,tip,lock=0,offset=[],done=0,last=0,swap=null
     const label=heart?'kalp':star?'yıldız':'tatlı'
-    hint(map?'Sadece eşleşen hamleler sayılır':heart?'Komşu kalpleri patlat':star?'En az 3 yıldızı sürükleyerek bağla':'İki komşu tatlıyı değiştir')
+    hint(map?mission.tip:heart?'Komşu kalpleri patlat':star?'En az 3 yıldızı sürükleyerek bağla':'İki komşu tatlıyı değiştir')
     function lines(){
       const out=new Set()
       for(let i=0;i<a.length;i++){
@@ -366,7 +422,7 @@ export function logic(id,g){
             tone(835,.21,'sine',1340)
           }
         }
-        ids=[...blast];hits+=ids.filter(i=>a[i]===targetType).length
+        if(map)affect(blast,ids);ids=[...blast];hits+=ids.filter(i=>a[i]===targetType).length
       }
       const n=ids.length
       if(!star){started=true;chain=g.t-previous<(heart?1.9:3.5)?Math.min(5,chain+1):1;previous=g.t;charge=Math.min(100,charge+n*(heart?2.3:3.1)+chain);if(!map)types=Math.min(6,(heart?4:5)+Math.floor((done+n)/70))}
@@ -437,8 +493,8 @@ export function logic(id,g){
           if(star&&done>=goal){g.end('Hedef tamamlandı!');return}
           const line=candy?lines():[]
           if(line.length)remove(line)
-          else if(map&&done>=quota&&hits>=bonusGoal){g.end('Tatlılar hazır!');return}
-          else if(map&&moves<=0){g.end('Hamleler bitti',false);return}
+          else if(map&&!remaining&&done>=quota&&hits>=bonusGoal){g.end('Tatlılar hazır!');return}
+          else if(map&&moves<=0){g.end(remaining?'Kalan kat: '+remaining:'Hedef tamamlanmadı',false);return}
           else if(!(tip=possible()))prepare()
         }
         for(const i of b.all)offset[i]*=Math.exp(-16*dt)
@@ -446,9 +502,9 @@ export function logic(id,g){
       draw(){
         sky(heart?'sunset':star?'night':'candy')
         if(map){
-          bar(moves+' hamle kaldı',Math.min(done,quota)+' / '+quota+' tatlı')
+          bar(moves+' hamle kaldı',Math.min(done,quota)+' / '+quota+' tatlı   •   '+(mission.total-remaining)+' / '+mission.total+' kat')
           if(targetType>=0){badge(targetType,89,456,36,'sweet');text(Math.min(hits,bonusGoal)+' / '+bonusGoal+' hedef tatlı',208,456,16,ink)}
-          else{round(22,447,316,12,6,'#ecd1cf');round(22,447,316*Math.min(1,done/quota),12,6,'#ed689a')}
+          else text(mission.name+'   •   '+(remaining?remaining+' kat kaldı':'Katlar temiz!'),180,454,15,ink)
         }
         else if(star)bar(done+' / '+goal+' '+label,'Zincir uzunluğu  '+pathIds.length)
         else{bar(done+' '+label+(chain>1&&g.t-previous<2?'  ×'+chain:''),started?'Eşleştirerek çubuğu doldur':'İlk eşleşmeyle başla');round(22,446,316,15,7,'#492c5355');round(22,446,Math.max(0,charge*3.16),15,7,charge<25?'#ff527e':'#4be5b4')}
@@ -458,6 +514,7 @@ export function logic(id,g){
           const [x,y]=b.xy(i),sel=i===selected||pathIds.includes(i)
           const suggest=tip?.includes(i)&&g.t-last>4&&wave(0,6)>0&&selected<0&&!pathIds.length
           round(x-24,y-24,48,48,14,sel?'#fff8b9':star?'#ffffff21':'#ffddea99',sel?'#ffac42':suggest?'#fcbe34':null,3)
+          if(map)tile(i,x,y)
         }
         if(pathIds.length>1)path(white,8,pathIds.map(b.xy))
         for(const i of b.all){
@@ -466,8 +523,9 @@ export function logic(id,g){
             const [a,e]=b.xy(i===swap.i?swap.j:swap.i),q=swap.t/.18
             x=a+(x-a)*q;y=e+(y-e)*q
           }
-          badge(a[i],x,y+offset[i],pathIds.includes(i)?49:43,heart?'heart':star?'star':'sweet',wave(i*4,2)*.058)
+          badge(a[i],x,y+offset[i],map&&hp[i]?34:pathIds.includes(i)?49:43,heart?'heart':star?'star':'sweet',wave(i*4,2)*.058)
         }
+        if(map)for(const i of b.all)token(i,...b.xy(i))
         c.restore();signal()
       }
     }

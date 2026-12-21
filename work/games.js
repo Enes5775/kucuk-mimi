@@ -190,6 +190,7 @@ export function startGame(key,host,api){
     update={berry,cards,catch:catchHearts,rhythm,bubble}[key]();
     let then=performance.now();
     function tick(now){
+      if(host.inert){then=now;frame=requestAnimationFrame(tick);return}
       const dt=document.hidden?0:Math.max(0,Math.min((now-then)/1000,.18));
       time+=dt;then=now;
       if(limit)clock.textContent=Math.max(0,Math.ceil(limit-time))+' sn';

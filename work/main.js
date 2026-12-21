@@ -1,3 +1,4 @@
+import {pauseMenu,enterScreen} from './pause'
 import * as T from 'three'
 import {createPet} from './character'
 import {createRoom} from './room'
@@ -105,7 +106,7 @@ if(key==='stars'){fx('sparkle',12);key='kiss'}
 act(key);snd.sound(key,anim.variant())
 if(!['idle','sleep'].includes(key))reward(['heart','flower'].includes(key)?8:3)
 }
-let stopLobby,photoFrame
+let stopLobby,photoFrame,stopPause,autoFull=false
 function close(){stopLobby?.();stopLobby=null;menu=null;open(null);document.body.classList.remove('overlay');layout()}
 function show(key){
 snd.cancel();act('idle');$('toast').hidden=true
@@ -115,8 +116,9 @@ if(key==='games')stopLobby=lobby($('menus'),{close,game:launch,sound:snd.sound})
 else open(key)
 layout()
 }
-function leaveGame(home=false){snd.cancel();cleanup?.();cleanup=null;game='';$('game').hidden=true;act('idle');if(home)close();else show('games')}
+function leaveGame(home=false){stopPause?.();if(autoFull&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});autoFull=false;snd.cancel();cleanup?.();cleanup=null;game='';$('game').hidden=true;act('idle');if(home)close();else show('games')}
 function launch(key){
+autoFull=!document.fullscreenElement;enterScreen();stopPause=pauseMenu($('game'),state,save,snd,leaveGame)
 close();game=key;snd.duck(key==='34'||key==='17');document.body.classList.add('overlay');$('game').hidden=false;layout()
 cleanup=startGame(key,$('game'),{name:state.name,sound:snd.sound,tone:snd.tone,act,exit:()=>leaveGame(),home:()=>leaveGame(true),photo:()=>photoFrame})
 }
@@ -163,7 +165,7 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();blocked=true;t
 canvas.addEventListener('webglcontextrestored',()=>{blocked=false;resize()})
 let first=true
 render.setAnimationLoop(()=>{
-timer.update();const dt=Math.min(.115,timer.getDelta());time+=dt
+timer.update();if($('game').inert)return;const dt=Math.min(.115,timer.getDelta());time+=dt
 if(document.hidden||blocked||menu==='games'||game&&game!=='rhythm'&&game!=='36')return
 if(!menu&&!game&&anim.active()==='idle'){
 if(time-last>47){anim.play('sleep');snd.sound('sleep')}

@@ -1,3 +1,4 @@
+import {recipe} from './recipe'
 import {cookies} from './cookies'
 import {art} from './art'
 import {icon} from './icons'
@@ -131,7 +132,10 @@ if(id===21){
  const mode=document.createElement('button');mode.className='arcsecondary';mode.textContent=puzzle?'Sonsuz':'Bölümler'
  mode.onclick=()=>{puzzle=!puzzle;endless=!puzzle;level=puzzle?tier(id):1;loadBest();screen()}
  start.after(mode)
- if(!done)root.querySelector('p').textContent=puzzle?'Komşu tatlıları değiştir. Hamlelerin bitmeden hedefi tamamla. Dörtlü bir çizgiyi, beşli aynı türü temizler.':'Seri yaparak çubuğu doldur ve rekorunu geliştir.'
+ if(!done){
+   const m=recipe(level)
+   root.querySelector('p').textContent=puzzle?m.name+' • '+m.moves+' hamlede '+m.quota+' tatlı ve '+m.total+' kat temizle. '+m.tip+'.':'Seri yaparak çubuğu doldur ve rekorunu geliştir.'
+ }
 }
 if((id===22||id===21&&puzzle)&&!done&&tier(id)>1){const pick=document.createElement('select');pick.className='arcsecondary';pick.ariaLabel='Bölüm seç';for(let i=1;i<=tier(id);i++)pick.add(new Option('Bölüm '+i,i));pick.value=level;pick.onchange=()=>{level=+pick.value;loadBest();screen()};start.before(pick)}
 start.onclick=()=>{level=next;loadBest();play()};start.focus({preventScroll:true})
@@ -176,6 +180,7 @@ window.addEventListener('blur',()=>{instance?.blur?.();for(const k of pressed)in
 let prev=performance.now()
 function loop(now){
 if(ended)return
+if(host.inert){prev=now;frame=requestAnimationFrame(loop);return}
 let dt=document.hidden?0:Math.max(0,Math.min((now-prev)/1000,.18));prev=now
 for(let left=dt;left>0&&!done;left-=.02){const step=Math.min(.02,left);g.t+=step;instance.update?.(step)}
 if(clock){
